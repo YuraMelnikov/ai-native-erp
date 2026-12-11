@@ -1,0 +1,20 @@
+// Стартовая модель. Полная схема появится со спеками фич — правила моделей в AGENTS.md §4.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  @@map("users")
+}

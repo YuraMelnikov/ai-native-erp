@@ -1,0 +1,14 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm не запускает install-скрипты зависимостей без явного разрешения (защита цепочки поставок).
+allowBuilds:
+  esbuild: true
+  prisma: true
+  '@prisma/engines': true
+
+# prisma@7.10.1 жёстко держит effect@3.20.0 с high-уязвимостью (GHSA-7589-6fvf-x4pw, ReDoS). Исправление —
+# в 3.22.1+, внутри того же major. Убрать, когда prisma поднимет версию сама.
+overrides:
+  effect: 3.22.6

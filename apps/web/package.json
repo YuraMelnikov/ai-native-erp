@@ -1,0 +1,33 @@
+{
+  "name": "@erp/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --filter @erp/shared build && next dev --port 3000",
+    "build": "pnpm --filter @erp/shared build && next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@erp/shared": "workspace:*",
+    "@hookform/resolvers": "7.0.12",
+    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-table": "9.3.1",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "7.93.0",
+    "sonner": "2.0.8",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "vitest": "5.1.2"
+  }
+}
