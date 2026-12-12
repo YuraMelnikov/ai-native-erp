@@ -1,6 +1,11 @@
 import { passwordSchema } from '@erp/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { BOOTSTRAP_ROLE_NAME, bootstrapAdmin, countActiveAdmins } from '../src/bootstrap.js';
+import {
+  BOOTSTRAP_ROLE_NAME,
+  bootstrapAdmin,
+  countActiveAdmins,
+  resetPasswordByLogin,
+} from '../src/bootstrap.js';
 import { verifyPassword } from '../src/auth/password.js';
 import type { Db } from '../src/db.js';
 import { prepareTestDb, resetDb } from './helpers/db.js';
@@ -79,5 +84,46 @@ describe.skipIf(!TEST_DATABASE_URL)('bootstrap первого администр
     const updated = await db.role.findUniqueOrThrow({ where: { id: role.id }, include: { permissions: true } });
     expect(updated.isActive).toBe(true);
     expect(updated.permissions).toContainEqual(expect.objectContaining({ moduleKey: 'admin', level: 'full' }));
+  });
+
+  it('сбрасывает пароль по логину, отзывает сессии и требует смену пароля', async () => {
+    await bootstrapAdmin(db, { login: 'root', apply: true });
+    const user = await db.user.findUniqueOrThrow({ where: { login: 'root' } });
+    await db.session.create({
+      data: {
+        userId: user.id,
+        tokenHash: 'hash-1',
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+
+    const dryRun = await resetPasswordByLogin(db, { login: 'root', apply: false });
+    expect(dryRun).toEqual({
+      status: 'dry_run',
+      login: 'root',
+      userId: user.id,
+      isActive: true,
+      sessionCount: 1,
+    });
+    const untouched = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(untouched.passwordHash).toBe(user.passwordHash);
+
+    const result = await resetPasswordByLogin(db, { login: 'root', apply: true });
+    expect(result.status).toBe('reset');
+    if (result.status !== 'reset') return;
+    expect(passwordSchema.safeParse(result.temporaryPassword).success).toBe(true);
+    expect(result.revokedSessions).toBe(1);
+    expect(await db.session.count()).toBe(0);
+
+    const updated = await db.user.findUniqueOrThrow({ where: { id: user.id } });
+    expect(updated.mustChangePassword).toBe(true);
+    expect(updated.passwordHash).not.toBe(user.passwordHash);
+    expect(await verifyPassword(updated.passwordHash, result.temporaryPassword)).toBe(true);
+    expect(await verifyPassword(updated.passwordHash, 'старый-пароль')).toBe(false);
+  });
+
+  it('не сбрасывает пароль неизвестного логина', async () => {
+    const result = await resetPasswordByLogin(db, { login: 'nobody', apply: true });
+    expect(result).toEqual({ status: 'user_not_found', login: 'nobody' });
   });
 });

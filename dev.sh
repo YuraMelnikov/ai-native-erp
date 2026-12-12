@@ -72,8 +72,16 @@ fi
 
 # --- первый администратор (идемпотентно) --------------------------------
 say "Проверяю администратора admin"
-pnpm --filter @erp/api admin:bootstrap -- --login admin --apply \
-  || warn "admin:bootstrap завершился с ошибкой (лог выше). Возможно, логин 'admin' уже занят."
+if ! bootstrap_out="$(pnpm --filter @erp/api admin:bootstrap -- --login admin --apply 2>&1)"; then
+  printf '%s\n' "$bootstrap_out"
+  warn "admin:bootstrap завершился с ошибкой (лог выше). Возможно, логин 'admin' уже занят."
+else
+  printf '%s\n' "$bootstrap_out"
+  if [[ "$bootstrap_out" == *"уже существует"* ]]; then
+    warn "Пароль admin создан при первом запуске и в БД не хранится (только хеш)."
+    warn "Забыли — сбросьте на новый: pnpm --filter @erp/api admin:reset-password -- --login admin --apply"
+  fi
+fi
 
 # --- запуск API + web ---------------------------------------------------
 port_busy() { timeout 1 bash -c "</dev/tcp/127.0.0.1/$1" >/dev/null 2>&1; }
@@ -96,7 +104,8 @@ sleep 2
 printf '\n\033[1;32mГотово.\033[0m\n'
 printf '  Сайт:  http://localhost:3000\n'
 printf '  API:   http://localhost:3001/api/health\n'
-printf '  Логин: admin  (временный пароль напечатан выше)\n'
+printf '  Логин: admin\n'
+printf '  Пароль: временный из вывода admin:bootstrap выше; забыли — admin:reset-password\n'
 printf '  Логи:  /tmp/erp-api.log, /tmp/erp-web.log\n'
 printf '  Ctrl+C — остановить.\n\n'
 

@@ -1,5 +1,6 @@
 import type { Db } from './db.js';
 import { generateTempPassword, hashPassword } from './auth/password.js';
+import { revokeAllForUser } from './auth/sessions.js';
 
 export const BOOTSTRAP_ROLE_NAME = 'Администратор';
 
@@ -104,6 +105,71 @@ export async function bootstrapAdmin(db: Db, options: BootstrapOptions): Promise
     userId: created.userId,
     roleId: created.roleId,
     roleAction,
+    temporaryPassword,
+  };
+}
+
+export interface ResetPasswordOptions {
+  readonly login: string;
+  readonly apply: boolean;
+}
+
+export type ResetPasswordResult =
+  | { readonly status: 'user_not_found'; readonly login: string }
+  | {
+      readonly status: 'dry_run';
+      readonly login: string;
+      readonly userId: string;
+      readonly isActive: boolean;
+      readonly sessionCount: number;
+    }
+  | {
+      readonly status: 'reset';
+      readonly login: string;
+      readonly userId: string;
+      readonly isActive: boolean;
+      readonly revokedSessions: number;
+      readonly temporaryPassword: string;
+    };
+
+/**
+ * CLI-сброс, когда первый админ уже создан, а пароль потерян: выдаёт новый временный
+ * и завершает прежние сессии. Пароль в БД — только хеш, восстановить старый нельзя.
+ */
+export async function resetPasswordByLogin(
+  db: Db,
+  options: ResetPasswordOptions,
+): Promise<ResetPasswordResult> {
+  const user = await db.user.findUnique({
+    where: { login: options.login },
+    select: { id: true, isActive: true, _count: { select: { sessions: true } } },
+  });
+  if (!user) return { status: 'user_not_found', login: options.login };
+
+  if (!options.apply) {
+    return {
+      status: 'dry_run',
+      login: options.login,
+      userId: user.id,
+      isActive: user.isActive,
+      sessionCount: user._count.sessions,
+    };
+  }
+
+  const temporaryPassword = generateTempPassword();
+  const passwordHash = await hashPassword(temporaryPassword);
+  await db.user.update({
+    where: { id: user.id },
+    data: { passwordHash, mustChangePassword: true },
+  });
+  const revokedSessions = await revokeAllForUser(db, user.id);
+
+  return {
+    status: 'reset',
+    login: options.login,
+    userId: user.id,
+    isActive: user.isActive,
+    revokedSessions,
     temporaryPassword,
   };
 }
