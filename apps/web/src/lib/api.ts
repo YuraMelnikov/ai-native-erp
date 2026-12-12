@@ -1,4 +1,9 @@
-import type { ApiIssue, MeResponse } from './types';
+import type {
+  ApiIssue,
+  DepartmentView,
+  DepartmentsResponse,
+  MeResponse,
+} from './types';
 
 export class ApiError extends Error {
   override readonly name = 'ApiError';
@@ -26,6 +31,19 @@ export interface LoginPayload {
 export interface ChangePasswordPayload {
   currentPassword: string;
   newPassword: string;
+}
+
+export interface DepartmentCreatePayload {
+  name: string;
+  parentId?: string | null;
+  externalId?: string | null;
+}
+
+export interface DepartmentUpdatePayload {
+  name?: string;
+  parentId?: string | null;
+  externalId?: string | null;
+  archived?: boolean;
 }
 
 interface RequestOptions {
@@ -69,4 +87,11 @@ export const api = {
   login: (body: LoginPayload) => request<MeResponse>('/auth/login', { method: 'POST', body }),
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
   changePassword: (body: ChangePasswordPayload) => request<void>('/auth/change-password', { method: 'POST', body }),
+  departments: {
+    list: () => request<DepartmentsResponse>('/admin/departments'),
+    create: (body: DepartmentCreatePayload) =>
+      request<{ department: DepartmentView }>('/admin/departments', { method: 'POST', body }),
+    update: (id: string, body: DepartmentUpdatePayload) =>
+      request<{ department: DepartmentView }>(`/admin/departments/${id}`, { method: 'PATCH', body }),
+  },
 };

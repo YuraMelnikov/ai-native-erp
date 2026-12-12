@@ -29,3 +29,17 @@ export interface ApiIssue {
   path: string;
   message: string;
 }
+
+export interface DepartmentView {
+  id: string;
+  name: string;
+  parentId: string | null;
+  externalId: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DepartmentsResponse {
+  departments: DepartmentView[];
+}
