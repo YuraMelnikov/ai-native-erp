@@ -14,9 +14,10 @@
 - `e2e/admin-foundation.spec.ts` — сканы на главной, списке пользователей и подразделениях (тот же
   серийный flow, без второй авторизации; `workers: 1`).
 - Файлы: `package.json`, `pnpm-lock.yaml`, `e2e/a11y.ts`, `e2e/admin-foundation.spec.ts`, `WORKLOG.md`.
-- Проверено: `pnpm check` зелёный; `playwright test --list` собирает спеку (импорт резолвится).
-- Не сделано: реальный прогон e2e — в среде нет Playwright-браузеров и e2e-стенда
-  (нужны `pnpm exec playwright install` + поднятая БД/сервисы).
+- Проверено: `pnpm check` зелёный; `playwright test --list` собирает спеку; **e2e прогнан** —
+  `1 passed (17.2s)` на отдельной БД `erp_e2e` (миграции + bootstrap админа через `globalSetup`),
+  axe-сканы home/users/departments без critical. Скриншоты — `test-results/screenshots/`.
+- Браузеры — в `.scratch/pw-browsers` через `PLAYWRIGHT_BROWSERS_PATH`: `~/.cache` в среде read-only.
 
 ---
 
