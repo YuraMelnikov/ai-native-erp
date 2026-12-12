@@ -37,9 +37,11 @@
 
 ### Проверка проекта
 
-- `pnpm check` — typecheck, lint и тесты (без БД).
-- Тесты API с PostgreSQL: `TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/erp_test pnpm --filter @erp/api test`.
-  База должна называться `*_test`; миграции применятся автоматически.
+- `pnpm check` — typecheck, lint и тесты (без БД); DB-тесты API при этом пропускаются.
+- `pnpm check:db` — обязательный гейт «готово»: весь API-набор на PostgreSQL. Требует
+  `TEST_DATABASE_URL` с базой `*_test` (суффикс проверяется до запуска); миграции тесты применяют
+  автоматически. Скрипт падает, если хоть один тест пропущен (`skipped > 0`). Пример:
+  `TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/erp_test pnpm check:db`.
 - e2e: `E2E_DATABASE_URL=postgresql://user:pass@localhost:5432/erp_e2e pnpm exec playwright install chromium && pnpm e2e`.
   Playwright сам поднимет API (:3101) и web (:3100); база — `*_e2e`.
 

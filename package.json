@@ -12,7 +12,8 @@
     "build": "pnpm -r --if-present build",
     "e2e": "playwright test",
     "format": "prettier --write .",
-    "check": "pnpm typecheck && pnpm lint && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm test",
+    "check:db": "pnpm --filter @erp/api check:db"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

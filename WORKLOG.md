@@ -5,6 +5,23 @@
 
 ---
 
+## 2026-12-12 — T01: обязательный DB-гейт `check:db`
+
+- Добавлен `check:db`: `apps/api/scripts/check-db.ts` требует `TEST_DATABASE_URL` с базой `*_test`,
+  гоняет весь API-набор vitest и падает при `skipped > 0` (а также при 0 тестов). Причина: без БД
+  64 из 91 API-теста (авторизация, guard'ы, маршруты) молча пропускались, и зелёный `pnpm check`
+  не доказывал безопасность (F01).
+- Скрипты: корневой `check:db` → `@erp/api check:db` (`tsx scripts/check-db.ts`). README §3 и
+  AGENTS §3/§4.5/§5.4/§11: «готово» = `pnpm check` + `pnpm check:db`.
+- Файлы: `package.json`, `apps/api/package.json`, `apps/api/scripts/check-db.ts`, `README.md`,
+  `AGENTS.md`, `WORKLOG.md`. В git, не задеплоено.
+- Проверено: `pnpm check` зелёный; `pnpm check:db` на `erp_test` — **91 passed, skipped 0** (21 файл);
+  без `TEST_DATABASE_URL` и с базой `erp` — exit 1 и понятный текст.
+- Не сделано: P2-задачи (T03–T14) — отдельные ветки по плану; в `pnpm check` DB-тесты по-прежнему
+  пропускаются (гейт отдельный, чтобы дефолтный check работал без БД).
+
+---
+
 ## 2026-12-12 — UI: indigo-акцент и предпросмотр «Итоговый доступ» в админке
 
 - `globals.css`: `--color-primary` → indigo-600 (ховер −700, disabled −300). CTA, активная вкладка
