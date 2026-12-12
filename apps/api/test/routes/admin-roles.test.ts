@@ -74,7 +74,12 @@ describe.skipIf(!TEST_DATABASE_URL)('/api/admin/roles', () => {
     const cookie = await loginAs('viewer');
     const res = await app.inject({ method: 'GET', url: '/api/admin/modules', headers: { cookie } });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ modules: [{ key: 'admin', title: 'Администрирование' }] });
+    expect(res.json()).toEqual({
+      modules: [
+        { key: 'admin', title: 'Администрирование' },
+        { key: 'technologist', title: 'Технолог' },
+      ],
+    });
   });
 
   it('создаёт роль, отдаёт матрицу и пишет аудит', async () => {

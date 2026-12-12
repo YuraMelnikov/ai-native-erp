@@ -56,7 +56,7 @@ describe.skipIf(!TEST_DATABASE_URL)('/api/auth: me, logout, change-password', ()
     expect(me.statusCode).toBe(200);
     const body = me.json() as { user: { login: string }; modules: unknown[] };
     expect(body.user.login).toBe('ivan');
-    expect(body.modules).toHaveLength(1);
+    expect(body.modules).toHaveLength(2);
   });
 
   it('POST /logout отзывает сессию и чистит cookie', async () => {
