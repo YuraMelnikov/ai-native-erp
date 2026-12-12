@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { userCreateSchema, userUpdateSchema } from '../../src/schemas/users.js';
+import { userCreateSchema, userListQuerySchema, userUpdateSchema } from '../../src/schemas/users.js';
 
 const ROLE_ID = '00000000-0000-4000-8000-000000000001';
 const ROLE_ID_2 = '00000000-0000-4000-8000-000000000002';
@@ -60,5 +60,22 @@ describe('userUpdateSchema', () => {
 
   it('разрешает снять все роли и подразделения', () => {
     expect(userUpdateSchema.safeParse({ roleIds: [], departmentIds: [] }).success).toBe(true);
+  });
+});
+
+describe('userListQuerySchema', () => {
+  it('приводит query-строки и фильтры', () => {
+    expect(userListQuerySchema.parse({ page: '2', pageSize: '50', isActive: 'false' })).toMatchObject({
+      page: 2,
+      pageSize: 50,
+      isActive: false,
+    });
+    expect(userListQuerySchema.parse({})).toMatchObject({ page: 1, pageSize: 25 });
+  });
+
+  it('отвергает лишние параметры и неверные значения', () => {
+    expect(userListQuerySchema.safeParse({ isAdmin: 'true' }).success).toBe(false);
+    expect(userListQuerySchema.safeParse({ page: '0' }).success).toBe(false);
+    expect(userListQuerySchema.safeParse({ isActive: 'yes' }).success).toBe(false);
   });
 });

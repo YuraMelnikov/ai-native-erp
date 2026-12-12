@@ -29,3 +29,17 @@ export const userUpdateSchema = z
   })
   .strict()
   .refine(hasAtLeastOneField, 'Нужно хотя бы одно поле');
+
+export const userListQuerySchema = z
+  .object({
+    search: z.string().trim().max(100).optional(),
+    isActive: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
+    roleId: idSchema.optional(),
+    departmentId: idSchema.optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    pageSize: z.coerce.number().int().min(1).max(100).default(25),
+  })
+  .strict();

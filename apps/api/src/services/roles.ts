@@ -7,7 +7,6 @@ import {
   type AccessLevel,
   type AccessLevels,
   type AdminGuardChange,
-  type GuardState,
   type ModuleKey,
   type RoleActions,
 } from '@erp/shared';
@@ -17,6 +16,7 @@ import { audit } from '../audit.js';
 import type { Db } from '../db.js';
 import { AppError } from '../errors.js';
 import { Prisma, type Role, type RolePermission } from '../generated/prisma/client.js';
+import { loadGuardState } from './guard-state.js';
 
 type CreateInput = z.infer<typeof roleCreateSchema>;
 type UpdateInput = z.infer<typeof roleUpdateSchema>;
@@ -172,28 +172,7 @@ export async function updateRole(
       }
 
       if (input.isActive !== undefined || input.permissions !== undefined) {
-        const [roles, users] = await Promise.all([
-          tx.role.findMany({
-            select: { id: true, isActive: true, permissions: { select: { moduleKey: true, level: true } } },
-          }),
-          tx.user.findMany({ select: { id: true, isActive: true, roles: { select: { roleId: true } } } }),
-        ]);
-        const state: GuardState = {
-          actorId,
-          roles: roles.map((item) => ({
-            id: item.id,
-            isActive: item.isActive,
-            permissions: item.permissions.map((permission) => ({
-              moduleKey: permission.moduleKey,
-              level: permission.level,
-            })),
-          })),
-          users: users.map((user) => ({
-            id: user.id,
-            isActive: user.isActive,
-            roleIds: user.roles.map((userRole) => userRole.roleId),
-          })),
-        };
+        const state = await loadGuardState(tx, actorId);
         const change: AdminGuardChange = {
           kind: 'role',
           roleId: id,
