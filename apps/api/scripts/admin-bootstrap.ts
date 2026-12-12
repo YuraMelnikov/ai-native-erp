@@ -2,6 +2,7 @@ import { loginValueSchema } from '@erp/shared';
 import { bootstrapAdmin, type BootstrapResult } from '../src/bootstrap.js';
 import { loadConfig } from '../src/config.js';
 import { createDb } from '../src/db.js';
+import { loadRootEnv } from './load-env.js';
 
 interface CliOptions {
   login: string;
@@ -82,6 +83,7 @@ async function main(): Promise<void> {
     return;
   }
 
+  loadRootEnv();
   const config = loadConfig();
   const db = createDb(config.DATABASE_URL);
   try {

@@ -14,7 +14,10 @@
   `resetPasswordByLogin` рядом с `bootstrapAdmin`.
 - `dev.sh` перехватывает вывод `admin:bootstrap` и при «Администратор уже существует»
   подсказывает команду сброса; итоговые строки больше не обещают «пароль напечатан выше».
+- Оба admin-скрипта сами читают корневой `.env`, если `DATABASE_URL` не задан: раньше
+  напечатанная команда сброса без `dev.sh` падала с «DATABASE_URL не задан».
 - Файлы: `apps/api/src/bootstrap.ts`, `apps/api/scripts/admin-reset-password.ts`,
+  `apps/api/scripts/load-env.ts`, `apps/api/scripts/admin-bootstrap.ts`,
   `apps/api/package.json`, `apps/api/test/bootstrap.test.ts`, `dev.sh`.
 - Проверено: `pnpm check`; тесты с `TEST_DATABASE_URL` — 91 passed (2 новых на сброс);
   реальный сброс admin на dev-БД и вход через `POST /api/auth/login` — 200,
