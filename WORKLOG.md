@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-12 — e2e: a11y-скан (axe)
+
+- `@axe-core/playwright@4.14.1` в корневые devDependencies, lockfile обновлён через `pnpm install`
+  (store — `.pnpm-store`), `node_modules` синхронизирован.
+- `e2e/a11y.ts` — `expectNoA11yViolations(page, label)`: axe с тегами wcag2a/2aa/21aa, валим только
+  `critical` (структурные: у контрола нет имени и т.п.); остальное — в сообщении, без провала спека.
+- `e2e/admin-foundation.spec.ts` — сканы на главной, списке пользователей и подразделениях (тот же
+  серийный flow, без второй авторизации; `workers: 1`).
+- Файлы: `package.json`, `pnpm-lock.yaml`, `e2e/a11y.ts`, `e2e/admin-foundation.spec.ts`, `WORKLOG.md`.
+- Проверено: `pnpm check` зелёный; `playwright test --list` собирает спеку (импорт резолвится).
+- Не сделано: реальный прогон e2e — в среде нет Playwright-браузеров и e2e-стенда
+  (нужны `pnpm exec playwright install` + поднятая БД/сервисы).
+
+---
+
 ## 2026-12-12 — Процесс: как не терять UI/UX-доработки (стандарты + a11y-линт + скилл)
 
 - Причина упущенных доработок: UI/UX/a11y-конвенции не были зафиксированы и не проверялись

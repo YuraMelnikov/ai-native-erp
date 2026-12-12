@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { expectNoA11yViolations } from './a11y.js';
 
 interface E2EState {
   adminLogin: string;
@@ -38,6 +39,7 @@ test('сквозной сценарий администрирования', asy
   // После смены пароля — главная с карточками модулей, а не сразу админка.
   await expect(admin).toHaveURL(/\/$/);
   await expect(admin.getByRole('heading', { name: /Здравствуйте/ })).toBeVisible();
+  await expectNoA11yViolations(admin, 'home');
 
   // Гамбургер содержит только модули; подпункты — вкладками внутри раздела.
   await admin.getByRole('button', { name: 'Меню' }).click();
@@ -48,6 +50,7 @@ test('сквозной сценарий администрирования', asy
   await expect(admin.getByRole('link', { name: 'Роли' })).toBeVisible();
   await expect(admin.getByRole('link', { name: 'Подразделения' })).toBeVisible();
   await expect(admin.getByRole('link', { name: 'Журнал' })).toBeVisible();
+  await expectNoA11yViolations(admin, 'users');
 
   await admin.goto('/admin/departments');
   await admin.getByRole('button', { name: 'Добавить корневое' }).click();
@@ -55,6 +58,7 @@ test('сквозной сценарий администрирования', asy
   await departmentDialog.getByLabel('Название').fill('Склад');
   await departmentDialog.getByRole('button', { name: 'Создать' }).click();
   await expect(admin.getByText('Склад', { exact: true })).toBeVisible();
+  await expectNoA11yViolations(admin, 'departments');
 
   await admin.goto('/admin/roles');
   await admin.getByRole('button', { name: 'Добавить роль' }).click();
