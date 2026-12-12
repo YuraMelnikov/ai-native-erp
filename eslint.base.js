@@ -29,6 +29,8 @@ export const baseConfig = tseslint.config(
       '**/test-results/**',
       '**/generated/**',
       '**/next-env.d.ts',
+      // Локальный scratchpad (Playwright-браузеры, логи) — не код проекта.
+      '**/.scratch/**',
     ],
   },
   js.configs.recommended,

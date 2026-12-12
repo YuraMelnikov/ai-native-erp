@@ -18,10 +18,9 @@
   Форма подразделения (edit): подсказка к externalId, как в create.
 - Файлы: `apps/web/src/app/globals.css`,
   `apps/web/src/components/admin/{effective-access.tsx,user-form.tsx,role-form.tsx,department-forms.tsx}`,
-  `WORKLOG.md`.
-- Проверено: typecheck и тесты зелёные; lint зелёный при `--ignore-pattern '.scratch/**'`.
-  `pnpm check` падает ТОЛЬКО на `.scratch/pw-browsers` (скачанные браузеры Playwright, локально
-  исключены из git через `.git/info/exclude`, но не из ESLint) — не на нашем коде.
+  `eslint.base.js`, `WORKLOG.md`.
+- Проверено: `pnpm check` зелёный (typecheck, lint, тесты). `'**/.scratch/**'` добавлен в ignore
+  `eslint.base.js`: раньше `eslint .` спотыкался на скачанных браузерах Playwright в `.scratch`.
 - Не сделано: сегмент «Документ/История» и глобальный поиск в шапке — отложены (нужны
   деталь-страницы и API+scope).
 
