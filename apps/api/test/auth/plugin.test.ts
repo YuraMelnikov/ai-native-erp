@@ -58,6 +58,8 @@ describe.skipIf(!TEST_DATABASE_URL)('плагин сессии', () => {
     const body = res.json() as { user: { id: string; sessionId: string } | null };
     expect(body.user?.id).toBe(userId);
     expect(body.user?.sessionId).toBeTruthy();
+    // Свежую сессию не трогаем — лишний Set-Cookie не нужен.
+    expect(res.headers['set-cookie']).toBeUndefined();
   });
 
   it('игнорирует мусорный токен', async () => {
@@ -75,9 +77,17 @@ describe.skipIf(!TEST_DATABASE_URL)('плагин сессии', () => {
     const stale = new Date(Date.now() - 10 * 60 * 1000);
     await db.session.update({ where: { id: session.id }, data: { lastSeenAt: stale } });
 
-    await app.inject({ method: 'GET', url: '/api/_whoami', headers: { cookie: `erp_session=${token}` } });
+    const res = await app.inject({ method: 'GET', url: '/api/_whoami', headers: { cookie: `erp_session=${token}` } });
     const touched = await db.session.findUniqueOrThrow({ where: { id: session.id } });
     expect(touched.lastSeenAt.getTime()).toBeGreaterThan(stale.getTime());
     expect(touched.expiresAt.getTime()).toBeGreaterThan(session.expiresAt.getTime());
+
+    const header = res.headers['set-cookie'];
+    const raw = Array.isArray(header) ? header[0] : header;
+    expect(raw).toContain(`erp_session=${token}`);
+    const expires = /Expires=([^;]+)/.exec(raw ?? '')?.[1];
+    expect(expires).toBeTruthy();
+    // Expires в cookie — с точностью до секунды, поэтому сверяем с допуском.
+    expect(Math.abs(new Date(expires ?? 0).getTime() - touched.expiresAt.getTime())).toBeLessThan(1000);
   });
 });

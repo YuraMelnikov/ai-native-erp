@@ -5,6 +5,19 @@
 
 ---
 
+## 2026-12-12 — T04: скользящий срок сессии
+
+- `authPlugin` при touch (раз в 5 минут) теперь обновляет не только `sessions.expiresAt`, но и
+  `Set-Cookie` с новым `Expires`: раньше cookie жила ровно исходные 12 ч / 7 дней и активный
+  пользователь вылетал на повторный вход (F03).
+- Тест `test/auth/plugin.test.ts`: после паузы новый срок одинаков в БД и в cookie (допуск на
+  секундную точность `Expires`); свежая сессия лишний `Set-Cookie` не ставит.
+- Файлы: `apps/api/src/auth/plugin.ts`, `apps/api/test/auth/plugin.test.ts`, `WORKLOG.md`.
+- Проверено: `pnpm check` exit 0; `pnpm check:db` — 93 passed, skipped 0.
+- Не сделано: T05–T14.
+
+---
+
 ## 2026-12-12 — T03: деньги в целых копейках
 
 - `money/cents.ts` переписан без float: `parseCents(string)` → целые копейки (BigInt, точка или

@@ -58,7 +58,7 @@ export function authPlugin(app: FastifyInstance, db: Db): void {
   app.decorateRequest('user', null);
   app.decorateRequest('sessionToken', null);
 
-  app.addHook('onRequest', async (request) => {
+  app.addHook('onRequest', async (request, reply) => {
     const token = readSessionToken(request.headers.cookie);
     if (!token) return;
 
@@ -71,6 +71,9 @@ export function authPlugin(app: FastifyInstance, db: Db): void {
     if (now.getTime() - user.lastSeenAt.getTime() >= SESSION_TOUCH_INTERVAL_MS) {
       const expiresAt = await touchSession(db, user.sessionId, user.remember, now);
       effectiveUser = { ...user, expiresAt, lastSeenAt: now };
+      // Cookie с фиксированным Expires живёт отдельно от БД: без его обновления браузер
+      // выбрасывает активного пользователя ровно через исходные 12 ч / 7 дней.
+      reply.header('Set-Cookie', serializeSessionCookie(token, expiresAt, secureCookies(app.config)));
     }
     request.user = effectiveUser;
   });
