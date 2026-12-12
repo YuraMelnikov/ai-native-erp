@@ -29,6 +29,7 @@ import { levelsOf } from '@/lib/access';
 import { blockHints, hintId, permitState } from '@/lib/field-access';
 import { allMessages, useServerErrors } from '@/lib/form-errors';
 import type { DepartmentView, RoleView, UserView } from '@/lib/types';
+import { blockedRoleAssignments } from '@/lib/user-role-options';
 import { useMe } from '@/lib/use-me';
 
 const textSchema = z.object({
@@ -89,6 +90,9 @@ export function UserFormModal({
   // Предпросмотр: те же правила, что проверяет сервер — максимум по активным ролям.
   const selectedRoles = roles.filter((role) => roleIds.includes(role.id));
   const effective = effectiveLevels(selectedRoles);
+  const blockedRoles = user ? [] : blockedRoleAssignments({ id: me.data?.user.id ?? '', levels }, roles, roleIds);
+  const disabledRoleIds = new Set(blockedRoles.map((item) => item.id));
+  const roleReasons = new Map(blockedRoles.map((item) => [item.id, item.reason]));
   const accessEntries = MODULES.map((module) => ({
     key: module.key,
     title: module.title,
@@ -252,6 +256,8 @@ export function UserFormModal({
               state={rolesState}
               hints={rolesHints}
               hintPrefix={`${ids}-roles`}
+              disabledIds={disabledRoleIds}
+              reasons={roleReasons}
             />
 
             <DepartmentsField

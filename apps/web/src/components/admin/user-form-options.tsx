@@ -54,6 +54,8 @@ export function RolesField({
   state,
   hints,
   hintPrefix,
+  disabledIds,
+  reasons,
 }: {
   roles: RoleView[];
   selected: readonly string[];
@@ -61,6 +63,8 @@ export function RolesField({
   state: FieldState;
   hints: string[];
   hintPrefix: string;
+  disabledIds?: ReadonlySet<string>;
+  reasons?: ReadonlyMap<string, string>;
 }) {
   return (
     <fieldset
@@ -74,16 +78,28 @@ export function RolesField({
       </p>
       {roles.length === 0 ? <p className="text-sm text-muted-foreground">Ролей нет.</p> : null}
       <div className="grid gap-1 sm:grid-cols-2">
-        {roles.map((role) => (
-          <label key={role.id} className="flex items-center gap-2 text-sm">
-            <Checkbox
-              checked={selected.includes(role.id)}
-              onChange={(event) => onToggle(role.id, event.target.checked)}
-            />
-            <span>{role.name}</span>
-            {!role.isActive ? <Badge tone="slate">выключена</Badge> : null}
-          </label>
-        ))}
+        {roles.map((role) => {
+          const reason = reasons?.get(role.id);
+          return (
+            <div key={role.id}>
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={selected.includes(role.id)}
+                  disabled={disabledIds?.has(role.id) ?? false}
+                  aria-describedby={reason ? `${hintPrefix}-role-${role.id}` : undefined}
+                  onChange={(event) => onToggle(role.id, event.target.checked)}
+                />
+                <span>{role.name}</span>
+                {!role.isActive ? <Badge tone="slate">выключена</Badge> : null}
+              </label>
+              {reason ? (
+                <p id={`${hintPrefix}-role-${role.id}`} className="ml-6 text-xs text-muted-foreground">
+                  {reason}
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
       </div>
       <Hints prefix={hintPrefix} items={hints} />
     </fieldset>
