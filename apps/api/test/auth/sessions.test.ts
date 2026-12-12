@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Db } from '../../src/db.js';
 import {
   createSession,
@@ -66,7 +66,10 @@ describe.skipIf(!TEST_DATABASE_URL)('серверные сессии', () => {
 
   it('резолвит сессию в пользователя с уровнями и подразделениями', async () => {
     const { userId, token, parentId, childId } = await seed();
+    const findMany = vi.spyOn(db.department, 'findMany');
     const user = await resolveSession(db, token);
+    expect(findMany).not.toHaveBeenCalled();
+    findMany.mockRestore();
     expect(user).not.toBeNull();
     expect(user?.id).toBe(userId);
     expect(user?.levels.admin).toBe('view');
@@ -74,6 +77,17 @@ describe.skipIf(!TEST_DATABASE_URL)('серверные сессии', () => {
     expect(user?.departmentIds).toEqual([parentId]);
     expect(user?.departmentScope).toEqual(expect.arrayContaining([parentId, childId]));
     expect(await resolveSession(db, 'wrong-token')).toBeNull();
+  });
+
+  it('allDepartments не читает дерево подразделений', async () => {
+    const { userId, token } = await seed();
+    await db.user.update({ where: { id: userId }, data: { allDepartments: true } });
+    const findMany = vi.spyOn(db.department, 'findMany');
+
+    const user = await resolveSession(db, token);
+    expect(user?.departmentScope).toBeNull();
+    expect(findMany).not.toHaveBeenCalled();
+    findMany.mockRestore();
   });
 
   it('не пускает по истёкшей сессии и неактивному пользователю', async () => {

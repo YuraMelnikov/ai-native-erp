@@ -5,6 +5,20 @@
 
 ---
 
+## 2026-12-12 — T09: `resolveSession` без полного скана подразделений
+
+- Вместо `department.findMany()` всего дерева на каждый аутентифицированный запрос — рекурсивный
+  CTE по поддереву назначенных подразделений (идёт по индексу `parentId`). Для `allDepartments`
+  запрос в `departments` не выполняется вообще; `departmentScope` по-прежнему `null` (F08).
+- Тесты в `test/auth/sessions.test.ts`: `spy` на `department.findMany` подтверждает, что
+  `resolveSession` его не зовёт ни для обычного пользователя, ни для `allDepartments`; видимость
+  назначенных и потомков сохранена (шаблонный тест видимости тоже зелёный).
+- Файлы: `apps/api/src/auth/sessions.ts`, `apps/api/test/auth/sessions.test.ts`, `WORKLOG.md`.
+- Проверено: `pnpm check` exit 0; `pnpm check:db` — 98 passed, skipped 0.
+- Не сделано: T10–T14.
+
+---
+
 ## 2026-12-12 — T08: контракт видимости `scopeWhere`
 
 - Зафиксирован контракт для будущих data-модулей: `scopeWhere(user)` в каждом чтении (список,

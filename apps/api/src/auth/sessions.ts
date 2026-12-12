@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { effectiveLevels, sessionExpiresAt, visibleDepartmentIds, type AccessLevels } from '@erp/shared';
+import { effectiveLevels, sessionExpiresAt, type AccessLevels } from '@erp/shared';
 import type { Db } from '../db.js';
+import { Prisma } from '../generated/prisma/client.js';
 
 export const SESSION_COOKIE = 'erp_session';
 export const SESSION_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
@@ -75,8 +76,7 @@ export async function resolveSession(db: Db, token: string, now: Date = new Date
   if (!session || session.expiresAt.getTime() <= now.getTime() || !session.user.isActive) return null;
 
   const assignedDepartmentIds = session.user.departments.map((department) => department.departmentId);
-  const departmentTree = await db.department.findMany({ select: { id: true, parentId: true } });
-  const scope = visibleDepartmentIds(departmentTree, assignedDepartmentIds, session.user.allDepartments);
+  const scope = await resolveDepartmentScope(db, assignedDepartmentIds, session.user.allDepartments);
 
   const roles = session.user.roles.map((userRole) => ({
     isActive: userRole.role.isActive,
@@ -94,12 +94,37 @@ export async function resolveSession(db: Db, token: string, now: Date = new Date
     allDepartments: session.user.allDepartments,
     levels: effectiveLevels(roles),
     departmentIds: assignedDepartmentIds,
-    departmentScope: scope ? [...scope] : null,
+    departmentScope: scope,
     sessionId: session.id,
     remember: session.remember,
     expiresAt: session.expiresAt,
     lastSeenAt: session.lastSeenAt,
   };
+}
+
+/**
+ * Видимые подразделения — назначенные и потомки любой глубины. Рекурсивный CTE идёт только
+ * по поддереву через индекс parentId, а не сканирует всю таблицу на каждом запросе (F08).
+ */
+async function resolveDepartmentScope(
+  db: Db,
+  assignedIds: readonly string[],
+  allDepartments: boolean,
+): Promise<string[] | null> {
+  if (allDepartments) return null;
+  if (assignedIds.length === 0) return [];
+
+  const rows = await db.$queryRaw<Array<{ id: string }>>`
+    WITH RECURSIVE scope AS (
+      SELECT id FROM "departments" WHERE id IN (${Prisma.join([...assignedIds])})
+      UNION
+      SELECT department.id
+      FROM "departments" department
+      JOIN scope ON department."parentId" = scope.id
+    )
+    SELECT id FROM scope
+  `;
+  return rows.map((row) => row.id);
 }
 
 /** Продление скользящего срока; updateMany не падает, если сессию уже отозвали. */
