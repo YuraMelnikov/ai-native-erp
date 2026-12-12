@@ -15,8 +15,15 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Modal } from '@/components/modal';
-import { Alert, Badge, Button, Checkbox, Input, Label } from '@/components/ui';
+import { Alert, Button, Input, Label } from '@/components/ui';
 import { AccessLevelsPanel } from './effective-access';
+import {
+  DepartmentsField,
+  FieldMessages,
+  Hints,
+  RolesField,
+  flattenDepartments,
+} from './user-form-options';
 import { api, type UserCreatePayload, type UserUpdatePayload } from '@/lib/api';
 import { levelsOf } from '@/lib/access';
 import { blockHints, hintId, permitState } from '@/lib/field-access';
@@ -35,49 +42,6 @@ const SERVER_FIELDS = ['login', 'fullName', 'externalId'] as const;
 
 function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((value) => b.includes(value));
-}
-
-interface DepartmentOption {
-  id: string;
-  name: string;
-  depth: number;
-  archived: boolean;
-}
-
-function flattenDepartments(
-  nodes: Array<DepartmentView & { children: unknown[] }>,
-  depth = 0,
-  result: DepartmentOption[] = [],
-): DepartmentOption[] {
-  for (const node of nodes) {
-    result.push({ id: node.id, name: node.name, depth, archived: Boolean(node.archivedAt) });
-    flattenDepartments(node.children as Array<DepartmentView & { children: unknown[] }>, depth + 1, result);
-  }
-  return result;
-}
-
-/** Причины блокировки под полем; id строки — `${prefix}-${индекс}`, на него ссылаются поля через aria-describedby. */
-function Hints({ prefix, items }: { prefix: string; items: string[] }) {
-  return (
-    <>
-      {items.map((hint, index) => (
-        <p key={hint} id={`${prefix}-${index}`} className="mt-1 text-xs text-muted-foreground">
-          {hint}
-        </p>
-      ))}
-    </>
-  );
-}
-
-function FieldMessages({ messages }: { messages: string[] }) {
-  if (messages.length === 0) return null;
-  return (
-    <ul role="alert" className="mt-1 space-y-0.5 text-sm text-danger">
-      {messages.map((message) => (
-        <li key={message}>{message}</li>
-      ))}
-    </ul>
-  );
 }
 
 export function UserFormModal({
@@ -277,80 +241,34 @@ export function UserFormModal({
               </p>
             </div>
 
-            <fieldset
-              disabled={rolesState.disabled}
-              aria-describedby={hintId(`${ids}-roles`, rolesHints, rolesState)}
-              className="rounded-md border border-border p-3"
-            >
-              <legend className="px-1 text-sm font-medium text-foreground-soft">Роли</legend>
-              <p className="mb-2 text-xs text-muted-foreground">
-                Права по активным ролям суммируются: действует максимальный уровень.
-              </p>
-              {roles.length === 0 ? <p className="text-sm text-muted-foreground">Ролей нет.</p> : null}
-              <div className="grid gap-1 sm:grid-cols-2">
-                {roles.map((role) => (
-                  <label key={role.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={roleIds.includes(role.id)}
-                      onChange={(event) =>
-                        setRoleIds((current) =>
-                          event.target.checked
-                            ? [...current, role.id]
-                            : current.filter((id) => id !== role.id),
-                        )
-                      }
-                    />
-                    <span>{role.name}</span>
-                    {!role.isActive ? <Badge tone="slate">выключена</Badge> : null}
-                  </label>
-                ))}
-              </div>
-              <Hints prefix={`${ids}-roles`} items={rolesHints} />
-            </fieldset>
+            <RolesField
+              roles={roles}
+              selected={roleIds}
+              onToggle={(roleId, checked) =>
+                setRoleIds((current) =>
+                  checked ? [...current, roleId] : current.filter((id) => id !== roleId),
+                )
+              }
+              state={rolesState}
+              hints={rolesHints}
+              hintPrefix={`${ids}-roles`}
+            />
 
-            <fieldset
-              disabled={departmentsState.disabled}
-              aria-describedby={hintId(`${ids}-depts`, deptHints, departmentsState)}
-              className="rounded-md border border-border p-3"
-            >
-              <legend className="px-1 text-sm font-medium text-foreground-soft">Подразделения</legend>
-              <label className="mb-2 flex items-center gap-2 text-sm font-normal">
-                <Checkbox
-                  checked={allDepartments}
-                  disabled={allState.disabled}
-                  aria-describedby={hintId(`${ids}-depts`, deptHints, allState)}
-                  onChange={(event) => setAllDepartments(event.target.checked)}
-                />
-                Все подразделения
-              </label>
-              <p className="mb-2 text-xs text-muted-foreground">
-                Даёт видимость данных всех подразделений; выбор ниже игнорируется.
-              </p>
-              <div className="space-y-1">
-                {departmentOptions.map((department) => (
-                  <label
-                    key={department.id}
-                    className="flex items-center gap-2 text-sm"
-                    style={{ paddingLeft: `${department.depth * 16}px` }}
-                  >
-                    <Checkbox
-                      checked={departmentIds.includes(department.id)}
-                      disabled={allDepartments}
-                      onChange={(event) =>
-                        setDepartmentIds((current) =>
-                          event.target.checked
-                            ? [...current, department.id]
-                            : current.filter((id) => id !== department.id),
-                        )
-                      }
-                    />
-                    <span>{department.name}</span>
-                    {department.archived ? <Badge tone="amber">архив</Badge> : null}
-                  </label>
-                ))}
-              </div>
-              <Hints prefix={`${ids}-depts`} items={deptHints} />
-            </fieldset>
+            <DepartmentsField
+              departments={departmentOptions}
+              selected={departmentIds}
+              allDepartments={allDepartments}
+              onToggle={(departmentId, checked) =>
+                setDepartmentIds((current) =>
+                  checked ? [...current, departmentId] : current.filter((id) => id !== departmentId),
+                )
+              }
+              onAllChange={setAllDepartments}
+              state={departmentsState}
+              allState={allState}
+              hints={deptHints}
+              hintPrefix={`${ids}-depts`}
+            />
           </div>
 
           <AccessLevelsPanel

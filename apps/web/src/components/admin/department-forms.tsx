@@ -2,38 +2,19 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { departmentCreateSchema, departmentUpdateSchema, wouldCreateCycle } from '@erp/shared';
-import { useState } from 'react';
+import { departmentCreateSchema, departmentUpdateSchema } from '@erp/shared';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { z } from 'zod';
 import { Modal } from '@/components/modal';
-import { Alert, Banner, Button, Input, Label, Select } from '@/components/ui';
-import { api, ApiError } from '@/lib/api';
+import { Alert, Banner, Button, Input, Label } from '@/components/ui';
+import { api } from '@/lib/api';
 import { allMessages, useServerErrors } from '@/lib/form-errors';
 import type { DepartmentView } from '@/lib/types';
-
-const formSchema = z.object({
-  name: z.string().trim().min(1, 'Укажите название').max(200),
-  externalId: z.string().trim().max(100),
-});
-
-type FormValues = z.infer<typeof formSchema>;
-
-function errorText(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Не удалось сохранить. Повторите попытку.';
-}
-
-function FieldMessages({ messages }: { messages: string[] }) {
-  if (messages.length === 0) return null;
-  return (
-    <ul role="alert" className="mt-1 space-y-0.5 text-sm text-danger">
-      {messages.map((message) => (
-        <li key={message}>{message}</li>
-      ))}
-    </ul>
-  );
-}
+import {
+  FieldMessages,
+  departmentFormSchema,
+  type DepartmentFormValues,
+} from './department-form-shared';
 
 export function CreateDepartmentModal({
   parentId,
@@ -47,8 +28,8 @@ export function CreateDepartmentModal({
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<DepartmentFormValues>({
+    resolver: zodResolver(departmentFormSchema),
     criteriaMode: 'all',
     defaultValues: { name: '', externalId: '' },
   });
@@ -137,15 +118,15 @@ export function EditDepartmentModal({
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<DepartmentFormValues>({
+    resolver: zodResolver(departmentFormSchema),
     criteriaMode: 'all',
     defaultValues: { name: department.name, externalId: department.externalId ?? '' },
   });
   const server = useServerErrors(form, ['name', 'externalId']);
 
   const update = useMutation({
-    mutationFn: (values: FormValues) => {
+    mutationFn: (values: DepartmentFormValues) => {
       const parsed = departmentUpdateSchema.safeParse({
         name: values.name,
         externalId: values.externalId || null,
@@ -202,128 +183,6 @@ export function EditDepartmentModal({
           <p className="mt-1 text-xs text-muted-foreground">Для будущей синхронизации с 1С.</p>
         </div>
       </div>
-    </Modal>
-  );
-}
-
-export function MoveDepartmentModal({
-  department,
-  departments,
-  onClose,
-  onSaved,
-}: {
-  department: DepartmentView;
-  departments: DepartmentView[];
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const queryClient = useQueryClient();
-  const [parentId, setParentId] = useState(department.parentId ?? '');
-  const [general, setGeneral] = useState<string[]>([]);
-
-  const move = useMutation({
-    mutationFn: () => api.departments.update(department.id, { parentId: parentId || null }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['departments'] });
-      toast.success('Подразделение перенесено');
-      onSaved();
-    },
-    onError: (error: unknown) => setGeneral([errorText(error)]),
-  });
-
-  const options = departments.filter((item) => !wouldCreateCycle(departments, department.id, item.id));
-
-  return (
-    <Modal
-      open
-      title={`Перенести «${department.name}»`}
-      onClose={() => {
-        setGeneral([]);
-        onClose();
-      }}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button loading={move.isPending} onClick={() => move.mutate()}>
-            Перенести
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-2">
-        <Alert messages={general} />
-        <Label htmlFor="move-parent">Новый родитель</Label>
-        <Select id="move-parent" value={parentId} onChange={(event) => setParentId(event.target.value)}>
-          <option value="">— Корневое подразделение —</option>
-          {options.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-              {item.archivedAt ? ' (архив)' : ''}
-            </option>
-          ))}
-        </Select>
-        <p className="text-xs text-muted-foreground">
-          Себя и своих потомков в списке нет: перенос создал бы цикл.
-        </p>
-      </div>
-    </Modal>
-  );
-}
-
-export function ArchiveDepartmentModal({
-  department,
-  archive,
-  onClose,
-  onSaved,
-}: {
-  department: DepartmentView;
-  archive: boolean;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const queryClient = useQueryClient();
-  const [general, setGeneral] = useState<string[]>([]);
-  const mutation = useMutation({
-    mutationFn: () => api.departments.update(department.id, { archived: archive }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['departments'] });
-      toast.success(archive ? 'Подразделение в архиве' : 'Подразделение восстановлено');
-      onSaved();
-    },
-    onError: (error: unknown) => setGeneral([errorText(error)]),
-  });
-
-  return (
-    <Modal
-      open
-      title={archive ? 'Архивировать подразделение?' : 'Восстановить подразделение?'}
-      onClose={() => {
-        setGeneral([]);
-        onClose();
-      }}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Отмена
-          </Button>
-          <Button
-            variant={archive ? 'danger' : 'primary'}
-            loading={mutation.isPending}
-            onClick={() => mutation.mutate()}
-          >
-            {archive ? 'Архивировать' : 'Восстановить'}
-          </Button>
-        </>
-      }
-    >
-      <p className="text-sm text-foreground-soft">
-        {archive
-          ? `«${department.name}» будет скрыто из выбора. Архивировать можно только подразделение без пользователей и активных потомков.`
-          : `«${department.name}» снова станет доступно для назначения.`}
-      </p>
-      <Alert messages={general} className="mt-2" />
     </Modal>
   );
 }

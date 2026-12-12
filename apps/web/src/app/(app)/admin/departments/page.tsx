@@ -3,12 +3,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { buildTree, hasAccess, type DepartmentTreeNode } from '@erp/shared';
 import { useState } from 'react';
-import {
-  ArchiveDepartmentModal,
-  CreateDepartmentModal,
-  EditDepartmentModal,
-  MoveDepartmentModal,
-} from '@/components/admin/department-forms';
+import { ArchiveDepartmentModal, MoveDepartmentModal } from '@/components/admin/department-actions';
+import { CreateDepartmentModal, EditDepartmentModal } from '@/components/admin/department-forms';
 import { Badge, Banner, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { levelsOf } from '@/lib/access';
 import { api } from '@/lib/api';

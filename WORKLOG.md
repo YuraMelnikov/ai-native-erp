@@ -5,6 +5,26 @@
 
 ---
 
+## 2026-12-12 — T10: разбиение файлов >300 строк
+
+- API: из `services/users.ts` (349) выделен `services/users-view.ts` — `UserView`/`UserListResult`,
+  `userInclude`, `userView`/`auditView`, `levelsOfRoles`/`accessUser`, `mapUniqueViolation`;
+  `users.ts` оставил CRUD и re-export публичных имён (`levelsOfRoles` нужен `user-sessions`).
+- Web: `user-form.tsx` (366) → `user-form.tsx` (284) + `user-form-options.tsx` (153) с полями
+  ролей/подразделений и хинтами; `admin/users/page.tsx` (435) → `page.tsx` (240) +
+  `user-columns.tsx` (135) + `user-filters.tsx` (113); `department-forms.tsx` (329) →
+  `department-forms.tsx` (188, create/edit) + `department-actions.tsx` (133, перенос/архив) +
+  `department-form-shared.tsx` (схема/ошибки). Поведение и тексты не менялись (F09).
+- Файлы: `apps/api/src/services/{users.ts,users-view.ts}`,
+  `apps/web/src/components/admin/{user-form.tsx,user-form-options.tsx,department-forms.tsx,department-actions.tsx,department-form-shared.tsx}`,
+  `apps/web/src/app/(app)/admin/users/{page.tsx,user-columns.tsx,user-filters.tsx}`,
+  `apps/web/src/app/(app)/admin/departments/page.tsx`, `WORKLOG.md`.
+- Проверено: `pnpm check` exit 0; `pnpm check:db` — 98 passed, skipped 0; e2e — 1 passed
+  (форма пользователя, фильтры и таблица работают после разбиения).
+- Не сделано: T11–T14.
+
+---
+
 ## 2026-12-12 — T09: `resolveSession` без полного скана подразделений
 
 - Вместо `department.findMany()` всего дерева на каждый аутентифицированный запрос — рекурсивный
