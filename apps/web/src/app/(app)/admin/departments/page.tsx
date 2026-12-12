@@ -5,7 +5,7 @@ import { buildTree, hasAccess, type DepartmentTreeNode } from '@erp/shared';
 import { useState } from 'react';
 import { ArchiveDepartmentModal, MoveDepartmentModal } from '@/components/admin/department-actions';
 import { CreateDepartmentModal, EditDepartmentModal } from '@/components/admin/department-forms';
-import { Badge, Banner, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
+import { Badge, Banner, Button, Card, EmptyState, Loading, PageHeader } from '@/components/ui';
 import { levelsOf } from '@/lib/access';
 import { api } from '@/lib/api';
 import type { DepartmentView } from '@/lib/types';
@@ -41,7 +41,7 @@ function DepartmentNode({
   return (
     <div>
       <div
-        className="flex flex-wrap items-center gap-2 border-b border-accent px-3 py-2 hover:bg-muted"
+        className="flex flex-wrap items-center gap-2 border-b border-accent px-3 py-2"
         style={{ paddingLeft: `${12 + depth * 20}px` }}
         data-testid={`dept-${node.name}`}
       >
@@ -51,7 +51,7 @@ function DepartmentNode({
         <div className="flex flex-wrap gap-1">
           <Button
             variant="ghost"
-            className="px-2 py-1 text-xs"
+            size="sm"
             disabled={!canEdit}
             title={canEdit ? undefined : 'Недостаточно прав'}
             onClick={() => onCreate({ parentId: node.id, parentName: node.name })}
@@ -60,7 +60,7 @@ function DepartmentNode({
           </Button>
           <Button
             variant="ghost"
-            className="px-2 py-1 text-xs"
+            size="sm"
             disabled={!canEdit}
             title={canEdit ? undefined : 'Недостаточно прав'}
             onClick={() => onEdit(node)}
@@ -69,7 +69,7 @@ function DepartmentNode({
           </Button>
           <Button
             variant="ghost"
-            className="px-2 py-1 text-xs"
+            size="sm"
             disabled={!canEdit}
             title={canEdit ? undefined : 'Недостаточно прав'}
             onClick={() => onMove(node)}
@@ -78,7 +78,7 @@ function DepartmentNode({
           </Button>
           <Button
             variant="ghost"
-            className="px-2 py-1 text-xs"
+            size="sm"
             disabled={!canEdit}
             title={canEdit ? undefined : 'Недостаточно прав'}
             onClick={() => onArchive({ department: node, archive: !node.archivedAt })}
@@ -132,7 +132,7 @@ export default function DepartmentsPage() {
         }
       />
 
-      {departments.isLoading ? <Spinner /> : null}
+      {departments.isLoading ? <Loading /> : null}
       {departments.error ? (
         <Banner tone="danger">
           {departments.error instanceof Error

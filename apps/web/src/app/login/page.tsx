@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
-import { Alert, Button, Checkbox, FieldError, Input, Label, Spinner } from '@/components/ui';
+import { Alert, Button, Card, Checkbox, FieldError, Input, Label, Loading } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { splitApiIssues } from '@/lib/form-errors';
 import type { MeResponse } from '@/lib/types';
@@ -50,57 +50,65 @@ export default function LoginPage() {
   if (me.isLoading || me.data) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <Spinner />
+        <Loading />
       </div>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">Вход в ERP</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Логин и пароль выдаёт администратор.</p>
+    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="w-full max-w-sm space-y-6">
+        <div className="text-center">
+          <h1 className="text-2xl font-semibold">ERP</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Вход в систему</p>
+        </div>
 
-        <Alert messages={general} className="mt-4" />
+        <Card className="p-4 sm:p-6">
+          <form
+            className="space-y-4"
+            onSubmit={form.handleSubmit((values) => login.mutate(values))}
+            noValidate
+          >
+            <Alert messages={general} />
 
-        <form
-          className="mt-5 space-y-4"
-          onSubmit={form.handleSubmit((values) => login.mutate(values))}
-          noValidate
-        >
-          <div>
-            <Label htmlFor="login">Логин</Label>
-            <Input
-              id="login"
-              autoComplete="username"
-              autoFocus
-              {...form.register('login')}
-              aria-invalid={Boolean(form.formState.errors.login)}
-            />
-            <FieldError message={form.formState.errors.login?.message} />
-          </div>
+            <div>
+              <Label htmlFor="login">Логин</Label>
+              <Input
+                id="login"
+                autoComplete="username"
+                autoFocus
+                {...form.register('login')}
+                aria-invalid={Boolean(form.formState.errors.login)}
+              />
+              <FieldError message={form.formState.errors.login?.message} />
+            </div>
 
-          <div>
-            <Label htmlFor="password">Пароль</Label>
-            <Input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              {...form.register('password')}
-              aria-invalid={Boolean(form.formState.errors.password)}
-            />
-            <FieldError message={form.formState.errors.password?.message} />
-          </div>
+            <div>
+              <Label htmlFor="password">Пароль</Label>
+              <Input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                {...form.register('password')}
+                aria-invalid={Boolean(form.formState.errors.password)}
+              />
+              <FieldError message={form.formState.errors.password?.message} />
+            </div>
 
-          <label className="flex items-center gap-2 text-sm text-foreground-soft">
-            <Checkbox {...form.register('remember')} />
-            Запомнить это устройство
-          </label>
+            <label className="flex items-center gap-2 text-sm text-foreground-soft">
+              <Checkbox {...form.register('remember')} />
+              Запомнить это устройство
+            </label>
 
-          <Button type="submit" className="w-full" loading={login.isPending}>
-            Войти
-          </Button>
-        </form>
+            <Button type="submit" className="w-full" loading={login.isPending}>
+              Войти
+            </Button>
+          </form>
+        </Card>
+
+        <p className="text-center text-xs text-muted-foreground">
+          «Запомнить» — только на личном устройстве: вход сохранится на 7 дней.
+        </p>
       </div>
     </main>
   );

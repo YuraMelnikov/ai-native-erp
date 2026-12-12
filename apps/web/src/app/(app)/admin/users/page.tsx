@@ -17,9 +17,9 @@ import {
   Banner,
   Button,
   EmptyState,
+  Loading,
   PageHeader,
   Pagination,
-  Spinner,
   Table,
   TableHead,
 } from '@/components/ui';
@@ -136,7 +136,7 @@ export default function UsersPage() {
         onFiltersChange={setFilters}
       />
 
-      {users.isLoading ? <Spinner /> : null}
+      {users.isLoading ? <Loading /> : null}
       {users.error ? (
         <Banner tone="danger">
           {users.error instanceof Error ? users.error.message : 'Не удалось загрузить пользователей'}

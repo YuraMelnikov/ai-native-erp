@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Shell } from '@/components/shell';
-import { Spinner } from '@/components/ui';
+import { Loading } from '@/components/ui';
 import { useRequireMe } from '@/lib/use-require-me';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -11,7 +11,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   if (me.isLoading || !me.data) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <Spinner />
+        <Loading />
       </div>
     );
   }

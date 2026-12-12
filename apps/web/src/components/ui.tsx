@@ -10,13 +10,21 @@ const BUTTON_STYLES: Record<ButtonVariant, string> = {
   ghost: 'text-foreground-soft hover:bg-accent disabled:text-faint',
 };
 
+const BUTTON_SIZES = {
+  default: 'h-10 px-4',
+  // Компактная кнопка в строке таблицы или дерева: не растягивает строку.
+  sm: 'h-8 px-2 text-xs',
+} as const;
+
 export interface ButtonProps extends ComponentProps<'button'> {
   variant?: ButtonVariant;
+  size?: keyof typeof BUTTON_SIZES;
   loading?: boolean;
 }
 
 export function Button({
   variant = 'primary',
+  size = 'default',
   loading,
   className,
   disabled,
@@ -27,38 +35,40 @@ export function Button({
     <button
       type="button"
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+        'disabled:cursor-not-allowed',
+        BUTTON_SIZES[size],
         BUTTON_STYLES[variant],
         className,
       )}
       disabled={disabled || loading}
       {...props}
     >
-      {loading ? (
-        <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
-      ) : null}
+      {loading ? <Spinner className="size-4" /> : null}
       {children}
     </button>
   );
 }
 
+// Невалидное поле красится по aria-invalid: формы выставляют его из ошибок react-hook-form.
 const FIELD_CLASS =
-  'w-full rounded-md border border-input bg-surface px-3 py-1.5 text-sm outline-none focus:border-input-focus focus:ring-2 focus:ring-ring disabled:bg-accent';
+  'w-full rounded-md border border-input bg-surface text-sm outline-none focus:border-input-focus focus:ring-2 focus:ring-ring disabled:bg-accent aria-invalid:border-danger';
 
 export function Input({ className, ...props }: ComponentProps<'input'>) {
-  return <input className={cn(FIELD_CLASS, className)} {...props} />;
+  return <input className={cn(FIELD_CLASS, 'h-10 px-3', className)} {...props} />;
 }
 
 export function Select({ className, children, ...props }: ComponentProps<'select'>) {
   return (
-    <select className={cn(FIELD_CLASS, className)} {...props}>
+    <select className={cn(FIELD_CLASS, 'h-10 px-2', className)} {...props}>
       {children}
     </select>
   );
 }
 
 export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
-  return <textarea className={cn(FIELD_CLASS, className)} {...props} />;
+  return <textarea className={cn(FIELD_CLASS, 'px-3 py-2', className)} {...props} />;
 }
 
 export function Label({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
@@ -74,7 +84,10 @@ export function FieldError({ message }: { message?: string }) {
   return <p className="mt-1 text-sm text-danger">{message}</p>;
 }
 
-/** Ошибки формы одним блоком: все сразу, а не первая. */
+/**
+ * Ошибки формы одним блоком: все сразу, а не первая. Ошибка объявляется срочно (`alert`),
+ * информационное сообщение — спокойно (`status`), чтобы скринридер не читал его как сбой.
+ */
 export function Alert({
   messages,
   tone = 'error',
@@ -87,10 +100,12 @@ export function Alert({
   if (messages.length === 0) return null;
   return (
     <div
-      role="alert"
+      role={tone === 'error' ? 'alert' : 'status'}
       className={cn(
         'rounded-md border px-3 py-2 text-sm',
-        tone === 'error' ? 'border-danger/40 bg-danger-surface text-danger-text' : 'bg-muted text-foreground-soft',
+        tone === 'error'
+          ? 'border-danger-border bg-danger-surface text-danger-text'
+          : 'border-info-border bg-info-surface text-info-text',
         className,
       )}
     >
@@ -108,27 +123,32 @@ export function Alert({
 }
 
 export function Checkbox({ className, ...props }: ComponentProps<'input'>) {
+  return <input type="checkbox" className={cn('size-4 rounded border-input', className)} {...props} />;
+}
+
+/** Индикатор загрузки: кольцо в цвет текущего текста, как в эталоне. */
+export function Spinner({ className }: { className?: string }) {
   return (
-    <input
-      type="checkbox"
-      className={cn('h-4 w-4 rounded border-input accent-primary', className)}
-      {...props}
+    <span
+      aria-hidden
+      className={cn('inline-block size-4 animate-spin rounded-full border-2 border-current border-r-transparent', className)}
     />
   );
 }
 
-export function Spinner({ label = 'Загрузка…' }: { label?: string }) {
+/** Строка загрузки: спиннер и подпись, слева — как `Loading` в эталоне. */
+export function Loading({ label = 'Загрузка…', className }: { label?: string; className?: string }) {
   return (
-    <div className="flex items-center justify-center gap-2 p-8 text-sm text-muted-foreground" role="status">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-faint border-t-transparent" />
-      {label}
+    <div role="status" className={cn('flex items-center gap-2 py-8 text-muted-foreground', className)}>
+      <Spinner className="size-5" />
+      <span>{label}</span>
     </div>
   );
 }
 
 export function EmptyState({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="rounded-lg border border-dashed border-input bg-surface p-8 text-center">
+    <div className="rounded-md border border-dashed border-input p-8 text-center">
       <p className="font-medium text-foreground-soft">{title}</p>
       {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
     </div>
@@ -165,24 +185,20 @@ const BADGE_TONES: Record<BadgeTone, string> = {
 };
 
 export function Badge({ children, tone = 'slate' }: { children: ReactNode; tone?: BadgeTone }) {
-  return (
-    <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-medium', BADGE_TONES[tone])}>
-      {children}
-    </span>
-  );
+  return <span className={cn('inline-flex rounded px-1.5 py-0.5 text-xs', BADGE_TONES[tone])}>{children}</span>;
 }
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn('rounded-lg border border-border bg-surface', className)}>{children}</div>;
+  return <div className={cn('rounded-lg border border-border bg-surface shadow-sm', className)}>{children}</div>;
 }
 
 type BannerTone = 'danger' | 'warning' | 'info' | 'success';
 
 const BANNER_TONES: Record<BannerTone, string> = {
-  danger: 'bg-danger-surface text-danger-text',
-  warning: 'bg-warning-surface text-warning-text',
-  info: 'bg-muted text-foreground-soft',
-  success: 'bg-success-soft text-success-text',
+  danger: 'border-danger-border bg-danger-surface text-danger-text',
+  warning: 'border-warning-border bg-warning-surface text-warning-text',
+  info: 'border-info-border bg-info-surface text-info-text',
+  success: 'border-success-border bg-success-soft text-success-text',
 };
 
 export function Banner({
@@ -194,11 +210,12 @@ export function Banner({
   className?: string;
   children: ReactNode;
 }) {
-  return <p className={cn('rounded-md p-3 text-sm', BANNER_TONES[tone], className)}>{children}</p>;
+  return <p className={cn('rounded-md border p-3 text-sm', BANNER_TONES[tone], className)}>{children}</p>;
 }
 
+/** Строка фильтров на фоне страницы, как в эталоне: без карточки, выравнивание по нижнему краю полей. */
 export function FilterBar({ className, children }: { className?: string; children: ReactNode }) {
-  return <Card className={cn('mb-3 flex flex-wrap items-end gap-2 p-3', className)}>{children}</Card>;
+  return <div className={cn('mb-3 flex flex-wrap items-end gap-2', className)}>{children}</div>;
 }
 
 export function FilterField({
@@ -236,7 +253,7 @@ export function Pagination({
   onNext: () => void;
 }) {
   return (
-    <div className="mt-3 flex items-center justify-between text-sm text-foreground-soft">
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-foreground-soft">
       <span>
         Всего: {total} · страница {page} из {pages}
       </span>
@@ -262,7 +279,7 @@ export function Table({
   children: ReactNode;
 }) {
   return (
-    <div className={cn('overflow-x-auto rounded-lg border border-border bg-surface', className)}>
+    <div className={cn('overflow-x-auto rounded-lg border border-border bg-surface shadow-sm', className)}>
       <table className={cn('w-full text-sm', minWidth)}>{children}</table>
     </div>
   );

@@ -125,7 +125,7 @@ export function RoleFormModal({
         <Alert messages={server.general} />
         <div>
           <Label htmlFor="role-name">Название</Label>
-          <Input id="role-name" autoFocus {...form.register('name')} />
+          <Input id="role-name" autoFocus {...form.register('name')} aria-invalid={Boolean(errors.name)} />
           {allMessages(errors.name).map((message) => (
             <p key={message} className="mt-1 text-sm text-danger">
               {message}
@@ -134,7 +134,12 @@ export function RoleFormModal({
         </div>
         <div>
           <Label htmlFor="role-description">Описание</Label>
-          <Textarea id="role-description" rows={2} {...form.register('description')} />
+          <Textarea
+            id="role-description"
+            rows={2}
+            {...form.register('description')}
+            aria-invalid={Boolean(errors.description)}
+          />
           {allMessages(errors.description).map((message) => (
             <p key={message} className="mt-1 text-sm text-danger">
               {message}

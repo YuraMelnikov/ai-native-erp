@@ -2,16 +2,17 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { passwordSchema } from '@erp/shared';
+import { PASSWORD_MIN_LENGTH, passwordSchema } from '@erp/shared';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Alert, Banner, Button, FieldError, Input, Label, Spinner } from '@/components/ui';
+import { Alert, Button, Card, FieldError, Input, Label, Loading } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { splitApiIssues } from '@/lib/form-errors';
 import type { MeResponse } from '@/lib/types';
+import { useLogout } from '@/lib/use-logout';
 import { useRequireMe } from '@/lib/use-require-me';
 
 const changePasswordSchema = z
@@ -67,72 +68,90 @@ export default function ChangePasswordPage() {
     },
   });
 
+  const logout = useLogout();
+
   if (me.isLoading || !me.data) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <Spinner />
+        <Loading />
       </div>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">Смена пароля</h1>
-        {me.data.user.mustChangePassword ? (
-          <Banner tone="warning" className="mt-2">
-            Сейчас действует временный пароль. Смените его, чтобы продолжить работу.
-          </Banner>
-        ) : (
-          <p className="mt-1 text-sm text-muted-foreground">Новый пароль должен отличаться от текущего.</p>
-        )}
+    <main className="flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="w-full max-w-sm space-y-6">
+        <h1 className="text-center text-2xl font-semibold">Смена пароля</h1>
 
-        <form
-          className="mt-5 space-y-4"
-          onSubmit={form.handleSubmit((values) =>
-            change.mutate({ currentPassword: values.currentPassword, newPassword: values.newPassword }),
-          )}
-          noValidate
-        >
-          <Alert messages={general} />
-          <div>
-            <Label htmlFor="currentPassword">Текущий пароль</Label>
-            <Input
-              id="currentPassword"
-              type="password"
-              autoComplete="current-password"
-              autoFocus
-              {...form.register('currentPassword')}
-            />
-            <FieldError message={form.formState.errors.currentPassword?.message} />
-          </div>
-          <div>
-            <Label htmlFor="newPassword">Новый пароль</Label>
-            <Input
-              id="newPassword"
-              type="password"
-              autoComplete="new-password"
-              {...form.register('newPassword')}
-            />
-            <FieldError message={form.formState.errors.newPassword?.message} />
-            <p className="mt-1 text-xs text-muted-foreground">
-              Не короче 10 символов: заглавная буква, цифра и специальный символ.
-            </p>
-          </div>
-          <div>
-            <Label htmlFor="confirmPassword">Повторите новый пароль</Label>
-            <Input
-              id="confirmPassword"
-              type="password"
-              autoComplete="new-password"
-              {...form.register('confirmPassword')}
-            />
-            <FieldError message={form.formState.errors.confirmPassword?.message} />
-          </div>
-          <Button type="submit" className="w-full" loading={change.isPending}>
-            Сменить пароль
-          </Button>
-        </form>
+        <Card className="p-4 sm:p-6">
+          <form
+            className="space-y-4"
+            onSubmit={form.handleSubmit((values) =>
+              change.mutate({ currentPassword: values.currentPassword, newPassword: values.newPassword }),
+            )}
+            noValidate
+          >
+            {me.data.user.mustChangePassword ? (
+              <Alert
+                tone="info"
+                messages={['Вы вошли с временным паролем. Придумайте свой, чтобы продолжить работу.']}
+              />
+            ) : null}
+            <Alert messages={general} />
+            <div>
+              <Label htmlFor="currentPassword">Текущий пароль</Label>
+              <Input
+                id="currentPassword"
+                type="password"
+                autoComplete="current-password"
+                autoFocus
+                {...form.register('currentPassword')}
+                aria-invalid={Boolean(form.formState.errors.currentPassword)}
+              />
+              <FieldError message={form.formState.errors.currentPassword?.message} />
+            </div>
+            <div>
+              <Label htmlFor="newPassword">Новый пароль</Label>
+              <Input
+                id="newPassword"
+                type="password"
+                autoComplete="new-password"
+                {...form.register('newPassword')}
+                aria-invalid={Boolean(form.formState.errors.newPassword)}
+              />
+              <FieldError message={form.formState.errors.newPassword?.message} />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Не короче {PASSWORD_MIN_LENGTH} символов: заглавная буква, цифра и специальный символ.
+                Пароль должен отличаться от текущего.
+              </p>
+            </div>
+            <div>
+              <Label htmlFor="confirmPassword">Повторите новый пароль</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                autoComplete="new-password"
+                {...form.register('confirmPassword')}
+                aria-invalid={Boolean(form.formState.errors.confirmPassword)}
+              />
+              <FieldError message={form.formState.errors.confirmPassword?.message} />
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row-reverse">
+              <Button type="submit" className="sm:flex-1" loading={change.isPending}>
+                Сменить пароль
+              </Button>
+              {me.data.user.mustChangePassword ? (
+                <Button variant="secondary" loading={logout.isPending} onClick={() => logout.mutate()}>
+                  Выйти
+                </Button>
+              ) : (
+                <Button variant="secondary" onClick={() => router.replace('/')}>
+                  Отмена
+                </Button>
+              )}
+            </div>
+          </form>
+        </Card>
       </div>
     </main>
   );

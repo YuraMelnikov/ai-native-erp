@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { Banner } from '@/components/ui';
+import { Alert } from '@/components/ui';
 import { cn } from '@/lib/format';
 import { adminNav } from '@/lib/menu';
 import { useMe } from '@/lib/use-me';
@@ -17,20 +17,18 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   // Меню модуль уже скрыло; сюда попадают по прямой ссылке — объясняем, а не показываем пустой экран.
   if (!admin || admin.level === 'none') {
     return (
-      <div data-testid="forbidden">
-        <Banner tone="warning">
-          Нет доступа к модулю «Администрирование». Обратитесь к администратору.
-        </Banner>
+      <div className="mx-auto max-w-xl" data-testid="forbidden">
+        <Alert messages={['Нет доступа к модулю «Администрирование». Обратитесь к администратору.']} />
       </div>
     );
   }
 
   return (
-    <div>
+    <div className="mx-auto max-w-6xl space-y-4">
       {/* Линия — внутренней тенью, а не border-b с -mb-px у ссылок: выход ссылок на 1px за низ при
           overflow-x-auto (он делает и overflow-y: auto) давал вертикальную полосу прокрутки. */}
       <nav
-        className="mb-4 flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)]"
+        className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)]"
         aria-label="Администрирование"
       >
         {adminNav(me.data?.modules ?? []).map((item) => (

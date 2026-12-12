@@ -214,7 +214,13 @@ export function UserFormModal({
             ) : (
               <div>
                 <Label htmlFor="user-login">Логин</Label>
-                <Input id="user-login" autoFocus autoComplete="off" {...form.register('login')} />
+                <Input
+                  id="user-login"
+                  autoFocus
+                  autoComplete="off"
+                  {...form.register('login')}
+                  aria-invalid={Boolean(errors.login)}
+                />
                 <FieldMessages messages={allMessages(errors.login)} />
               </div>
             )}
@@ -226,6 +232,7 @@ export function UserFormModal({
                 disabled={profileState.disabled}
                 aria-describedby={hintId(`${ids}-profile`, profileHints, profileState)}
                 {...form.register('fullName')}
+                aria-invalid={Boolean(errors.fullName)}
               />
               <FieldMessages messages={allMessages(errors.fullName)} />
               <Hints prefix={`${ids}-profile`} items={profileHints} />
@@ -238,6 +245,7 @@ export function UserFormModal({
                 disabled={profileState.disabled}
                 aria-describedby={hintId(`${ids}-profile`, profileHints, profileState)}
                 {...form.register('externalId')}
+                aria-invalid={Boolean(errors.externalId)}
               />
               <FieldMessages messages={allMessages(errors.externalId)} />
               <p className="mt-1 text-xs text-muted-foreground">

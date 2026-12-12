@@ -94,12 +94,16 @@ export function CreateDepartmentModal({
         <Alert messages={server.general} />
         <div>
           <Label htmlFor="department-name">Название</Label>
-          <Input id="department-name" autoFocus {...form.register('name')} />
+          <Input id="department-name" autoFocus {...form.register('name')} aria-invalid={Boolean(errors.name)} />
           <FieldMessages messages={allMessages(errors.name)} />
         </div>
         <div>
           <Label htmlFor="department-external-id">Внешний идентификатор (необязательно)</Label>
-          <Input id="department-external-id" {...form.register('externalId')} />
+          <Input
+            id="department-external-id"
+            {...form.register('externalId')}
+            aria-invalid={Boolean(errors.externalId)}
+          />
           <FieldMessages messages={allMessages(errors.externalId)} />
           <p className="mt-1 text-xs text-muted-foreground">Для будущей синхронизации с 1С.</p>
         </div>
@@ -173,12 +177,21 @@ export function EditDepartmentModal({
         <Alert messages={server.general} />
         <div>
           <Label htmlFor="edit-department-name">Название</Label>
-          <Input id="edit-department-name" autoFocus {...form.register('name')} />
+          <Input
+            id="edit-department-name"
+            autoFocus
+            {...form.register('name')}
+            aria-invalid={Boolean(errors.name)}
+          />
           <FieldMessages messages={allMessages(errors.name)} />
         </div>
         <div>
           <Label htmlFor="edit-department-external-id">Внешний идентификатор</Label>
-          <Input id="edit-department-external-id" {...form.register('externalId')} />
+          <Input
+            id="edit-department-external-id"
+            {...form.register('externalId')}
+            aria-invalid={Boolean(errors.externalId)}
+          />
           <FieldMessages messages={allMessages(errors.externalId)} />
           <p className="mt-1 text-xs text-muted-foreground">Для будущей синхронизации с 1С.</p>
         </div>

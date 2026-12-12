@@ -51,14 +51,14 @@ export function Modal({
       onPointerUp={onPointerUp}
       onClick={onBackdropClick}
       className={cn(
-        'm-auto w-[min(100%-2rem,32rem)] overflow-hidden rounded-xl bg-surface p-0 text-foreground shadow-xl',
+        'm-auto w-[min(100%-2rem,32rem)] overflow-hidden rounded-lg bg-surface p-0 text-foreground shadow-xl',
         'backdrop:bg-primary/40',
         wide && 'sm:w-[min(100%-2rem,48rem)]',
       )}
     >
       <div className="flex max-h-[92vh] flex-col">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 id={titleId} className="text-base font-semibold">
+        <div className="flex items-center justify-between px-5 pt-4">
+          <h2 id={titleId} className="text-lg font-semibold">
             {title}
           </h2>
           <button
@@ -70,8 +70,8 @@ export function Modal({
             ✕
           </button>
         </div>
-        <div className="overflow-y-auto px-4 py-4">{children}</div>
-        {footer ? <div className="flex justify-end gap-2 border-t border-border px-4 py-3">{footer}</div> : null}
+        <div className="overflow-y-auto px-5 py-3">{children}</div>
+        {footer ? <div className="flex justify-end gap-2 px-5 pb-4">{footer}</div> : null}
       </div>
     </dialog>
   );

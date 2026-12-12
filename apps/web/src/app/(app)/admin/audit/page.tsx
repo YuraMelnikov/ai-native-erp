@@ -12,10 +12,10 @@ import {
   FilterBar,
   FilterField,
   Input,
+  Loading,
   PageHeader,
   Pagination,
   Select,
-  Spinner,
 } from '@/components/ui';
 import { levelsOf } from '@/lib/access';
 import { api } from '@/lib/api';
@@ -140,7 +140,7 @@ export default function AuditPage() {
         </Button>
       </FilterBar>
 
-      {audit.isLoading ? <Spinner /> : null}
+      {audit.isLoading ? <Loading /> : null}
       {audit.error ? (
         <Banner tone="danger">
           {audit.error instanceof Error ? audit.error.message : 'Не удалось загрузить журнал'}

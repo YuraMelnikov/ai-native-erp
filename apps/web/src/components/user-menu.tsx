@@ -1,16 +1,13 @@
 'use client';
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState } from 'react';
-import { toast } from 'sonner';
-import { api } from '@/lib/api';
 import type { MeResponse } from '@/lib/types';
+import { useLogout } from '@/lib/use-logout';
 
 // Пункты меню — ссылка и кнопка — выглядят одинаково.
 const ITEM_CLASS =
-  'flex h-10 w-full items-center gap-2 rounded-md px-3 text-left text-sm text-foreground-soft hover:bg-accent disabled:text-faint';
+  'flex h-10 w-full items-center gap-2 rounded-md px-4 text-left text-sm text-foreground-soft hover:bg-accent disabled:text-faint';
 
 /**
  * Меню пользователя в шапке: кнопка с ФИО → «Сменить пароль», «Выйти». Открытие — состоянием React
@@ -24,18 +21,7 @@ export function UserMenu({ me }: { me: MeResponse }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
-  const router = useRouter();
-  const queryClient = useQueryClient();
-
-  const logout = useMutation({
-    mutationFn: api.logout,
-    onSuccess: () => {
-      queryClient.setQueryData(['me'], null);
-      queryClient.clear();
-      router.replace('/login');
-    },
-    onError: () => toast.error('Не удалось выйти. Повторите попытку.'),
-  });
+  const logout = useLogout();
 
   useEffect(() => {
     if (!open) return;

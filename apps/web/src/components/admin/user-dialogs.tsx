@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Modal } from '@/components/modal';
-import { Badge, Button, Spinner } from '@/components/ui';
+import { Badge, Button, Loading } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { deviceLabel, formatDateTime } from '@/lib/format';
 import type { UserView } from '@/lib/types';
@@ -80,7 +80,7 @@ export function UserSessionsModal({ user, onClose }: { user: UserView; onClose: 
         </>
       }
     >
-      {sessions.isLoading ? <Spinner /> : null}
+      {sessions.isLoading ? <Loading /> : null}
       {sessions.error ? (
         <p className="text-sm text-danger">
           {sessions.error instanceof ApiError ? sessions.error.message : 'Не удалось загрузить сессии'}

@@ -24,17 +24,27 @@ export function Shell({ me, children }: { me: MeResponse; children: ReactNode })
   const items = [HOME_ITEM, ...moduleNav(me.modules)];
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-border bg-surface px-3">
+    <div className="flex min-h-screen flex-col">
+      {/* h-12 на самом header: с border-box граница входит в 48px. */}
+      <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-border bg-surface px-2 md:px-4">
         <button
           type="button"
           aria-label="Меню"
           aria-expanded={navOpen}
           aria-controls={drawerId}
-          className="inline-flex size-10 items-center justify-center rounded-md text-lg text-foreground-soft hover:bg-accent"
+          className="inline-flex size-10 items-center justify-center rounded-md text-foreground-soft hover:bg-accent"
           onClick={() => setNavOpen(true)}
         >
-          ☰
+          <svg
+            viewBox="0 0 24 24"
+            className="size-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            aria-hidden
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
         </button>
         {/* key: переход на другую страницу закрывает меню пользователя — новый экземпляр. */}
         <UserMenu key={pathname} me={me} />
@@ -42,7 +52,7 @@ export function Shell({ me, children }: { me: MeResponse; children: ReactNode })
 
       <NavDrawer id={drawerId} open={navOpen} onClose={() => setNavOpen(false)} items={items} />
 
-      <main className="p-4 lg:p-6">{children}</main>
+      <main className="flex-1 px-4 py-6 md:px-6">{children}</main>
     </div>
   );
 }

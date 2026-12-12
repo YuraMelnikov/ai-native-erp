@@ -55,7 +55,7 @@ export function PermissionMatrix({
                       disabled={locked(module.key, level)}
                       aria-label={`${module.title}: ${ACCESS_LEVEL_TITLES[level]}`}
                       onChange={() => onChange(module.key, level)}
-                      className="h-4 w-4 accent-primary disabled:opacity-40"
+                      className="h-4 w-4 disabled:opacity-40"
                     />
                   </td>
                 ))}

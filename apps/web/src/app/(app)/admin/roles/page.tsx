@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { RoleFormModal } from '@/components/admin/role-form';
 import { Modal } from '@/components/modal';
-import { Alert, Badge, Banner, Button, EmptyState, PageHeader, Spinner, Table, TableHead } from '@/components/ui';
+import { Alert, Badge, Banner, Button, EmptyState, Loading, PageHeader, Table, TableHead } from '@/components/ui';
 import { levelsOf } from '@/lib/access';
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
@@ -78,7 +78,7 @@ export default function RolesPage() {
         }
       />
 
-      {roles.isLoading ? <Spinner /> : null}
+      {roles.isLoading ? <Loading /> : null}
       {roles.error ? (
         <Banner tone="danger">
           {roles.error instanceof Error ? roles.error.message : 'Не удалось загрузить роли'}
@@ -122,7 +122,7 @@ export default function RolesPage() {
                   <div className="flex justify-end gap-1">
                     <Button
                       variant="secondary"
-                      className="px-2 py-1 text-xs"
+                      size="sm"
                       disabled={!role.actions.edit.allowed}
                       title={role.actions.edit.reason ?? undefined}
                       onClick={() => setFormRole(role)}
@@ -131,7 +131,7 @@ export default function RolesPage() {
                     </Button>
                     <Button
                       variant={role.isActive ? 'ghost' : 'secondary'}
-                      className="px-2 py-1 text-xs"
+                      size="sm"
                       disabled={!role.actions.deactivate.allowed}
                       title={role.actions.deactivate.reason ?? undefined}
                       onClick={() => {

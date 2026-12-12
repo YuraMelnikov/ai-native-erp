@@ -5,6 +5,38 @@
 
 ---
 
+## 2026-12-12 — Дизайн web: паритет с эталоном ai-erp
+
+- Запрос владельца: «дизайн и цветовые решения как в `ai-erp/apps/web`». Визуальный паритет сделан
+  через семантические токены (правило §4.6 не нарушено), а не копированием сырых `slate-*`.
+- `globals.css`: `primary` → slate-900/700/400 (вместо indigo), `ring` → slate-900/20, `success` →
+  emerald, добавлены `info-*` и `*-border` (danger/success). Остальные значения уже совпадали.
+- `ui.tsx`: кнопки `h-10 px-4` (+ `size="sm"` для действий в таблицах), поля/селекты `h-10`,
+  невалидное поле красится по `aria-invalid`, `Alert`/`Banner` с рамками, чипы `rounded px-1.5`,
+  `EmptyState` на пунктире, `Card`/`Table` с `shadow-sm`, `FilterBar` — строка без карточки,
+  `Spinner` — инлайновое кольцо, текст загрузки — новый `Loading` (как в эталоне).
+- Оболочка: шапка `h-12 px-2 md:px-4` со svg-иконкой, `main px-4 py-6 md:px-6`, админка
+  `max-w-6xl space-y-4`, модалка `rounded-lg` + `text-lg` без полос, тосты `bottom-right` с
+  крестиком. Вход и смена пароля — центрированная колонка `max-w-sm` с `text-2xl` и `Card`.
+- На смену пароля вернулись кнопки «Выйти» (при временном пароле) и «Отмена» — в эталоне они есть,
+  и без них при обязательной смене нельзя было сменить пользователя.
+- По ревью: `useLogout` вынесен в `lib/use-logout.ts` (меню и смена пароля не дублируют выход);
+  `Alert` с `tone="info"` объявляется как `status`, а не `alert`; `aria-invalid` проставлен и в
+  формах-модалках (поле красится красным до отправки); подсказка о длине пароля берётся из
+  `PASSWORD_MIN_LENGTH`; «Отмена» на смене пароля ведёт на главную (`router.back()` при прямой
+  ссылке ничего не делал); нативные чекбоксы/радио везде одинаковые (как в эталоне).
+- Файлы: `apps/web/src/app/globals.css`, `apps/web/src/components/{ui,shell,user-menu,modal,providers}.tsx`,
+  `apps/web/src/app/{login,change-password}/page.tsx`, `apps/web/src/app/(app)/{layout,page}.tsx`,
+  `apps/web/src/app/(app)/admin/{layout,users,roles,departments,audit}/**`,
+  `apps/web/src/components/admin/user-dialogs.tsx`, спека
+  `docs/specs/2026-12-12-web-visual-parity-design.md`.
+- Проверено: `pnpm check` exit 0; `pnpm check:db` — 104 passed, skipped 0; `pnpm build` — compiled;
+  e2e — **7 passed** (axe без critical) на `erp_e2e`; скриншоты всех экранов и модалок
+  ПК/планшета сверены с эталоном (`.scratch/design/out/`, в git не коммитятся).
+- Не сделано: палитра эталона — «холодный» slate с почти чёрным CTA; если позже понадобится бренд,
+  меняется только `--color-primary*`. Вкладки админки и подписи фильтров оставлены нашими — в
+  спеке §5 объяснено, почему это не часть «вида».
+
 ## 2026-12-12 — T14: e2e разбит на кейсы
 
 - Монолитный `admin-foundation.spec.ts` (один тест на весь сценарий) разбит на 7 последовательных

@@ -98,7 +98,7 @@ export function userColumns(
           <div className="flex flex-wrap justify-end gap-1">
             <Button
               variant="secondary"
-              className="px-2 py-1 text-xs"
+              size="sm"
               disabled={!canOpenForm}
               title={canOpenForm ? undefined : 'Недостаточно прав'}
               onClick={() => actions.edit(user)}
@@ -107,19 +107,19 @@ export function userColumns(
             </Button>
             <Button
               variant="ghost"
-              className="px-2 py-1 text-xs"
+              size="sm"
               disabled={!user.actions.resetPassword.allowed}
               title={user.actions.resetPassword.reason ?? undefined}
               onClick={() => actions.resetPassword(user)}
             >
               Пароль
             </Button>
-            <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => actions.sessions(user)}>
+            <Button variant="ghost" size="sm" onClick={() => actions.sessions(user)}>
               Сессии
             </Button>
             <Button
               variant="ghost"
-              className="px-2 py-1 text-xs"
+              size="sm"
               disabled={!activityPermit.allowed}
               title={activityPermit.reason ?? undefined}
               onClick={() => actions.activity(user)}
@@ -132,4 +132,3 @@ export function userColumns(
     },
   ];
 }
-
