@@ -21,6 +21,12 @@ description: Use when writing or reviewing UI in apps/web — forms, dialogs, ta
       `lib/form-errors.ts`; общий текст — `Alert`. Нет дубля toast + inline.
 - [ ] `criteriaMode: 'all'` в `useForm`, сообщения поля — `allMessages`.
 
+## Состояния экрана
+
+- [ ] В спеке экрана есть блок «Состояния и edge-cases»; реализация сверена с ним: `loading`
+      (`Spinner`/скелетон), `error` (`Alert`/`Banner`), `empty` (`EmptyState`), `success` (тост).
+- [ ] Тост — только подтверждение успеха и не-полевые ошибки; поле/`Alert` он не дублирует.
+
 ## Блокировка полей
 
 - [ ] Причина, по которой поле/чекбокс недоступно, — текстом под блоком И через `aria-describedby`
