@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-12 — T03: деньги в целых копейках
+
+- `money/cents.ts` переписан без float: `parseCents(string)` → целые копейки (BigInt, точка или
+  запятая, до 2 знаков), `formatCents` → строка, `sumCents` проверяет `Number.isSafeInteger`.
+  `toCents`/`fromCents` с `number`-валютой удалены — модуль ещё никем не использовался (F04).
+- Тесты вынесены в `packages/shared/test/money/cents.test.ts`: 0.1 + 0.2 = 30 копеек без дрейфа,
+  парсинг/формат, отказ на 3 знаках, мусоре, переполнении и нецелых копейках.
+- Файлы: `packages/shared/src/money/cents.ts`, `packages/shared/test/money/cents.test.ts`,
+  `packages/shared/test/smoke.test.ts`, `WORKLOG.md`.
+- Ветка `fix/techdebt-t03-money-cents` поверх T02 (stacked), чтобы работал `check:db`.
+- Проверено: `pnpm check` без БД — exit 0 (shared **114**, web 26, api 27 passed / 66 skipped);
+  `pnpm check:db` — **93 passed, skipped 0**.
+- Не сделано: P2-задачи T04–T14.
+
+---
+
 ## 2026-12-12 — T02: гонка guard последнего админа
 
 - `guardTransaction` (`services/guard-state.ts`): проверка и запись guard'а в транзакции
