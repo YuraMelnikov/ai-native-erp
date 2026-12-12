@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/format';
-import { adminNav } from '@/lib/menu';
+import { hasAdminAccess } from '@/lib/menu';
 import type { MeResponse } from '@/lib/types';
 
 function UserMenu({ me }: { me: MeResponse }) {
@@ -75,73 +75,72 @@ function UserMenu({ me }: { me: MeResponse }) {
 }
 
 export function Shell({ me, children }: { me: MeResponse; children: ReactNode }) {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
-  const nav = adminNav(me.modules);
+  const [navOpen, setNavOpen] = useState(false);
+  const hasAdmin = hasAdminAccess(me.modules);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNavOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [navOpen]);
 
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-border bg-surface px-3">
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-label="Меню"
-            className="rounded p-1.5 text-lg hover:bg-accent lg:hidden"
-            onClick={() => setSidebarOpen((value) => !value)}
-          >
-            ☰
-          </button>
-          <Link href="/" className="text-sm font-semibold tracking-wide text-foreground">
-            ERP
-          </Link>
-        </div>
+        <button
+          type="button"
+          aria-label="Меню"
+          aria-expanded={navOpen}
+          aria-controls="app-nav"
+          className="rounded p-1.5 text-lg hover:bg-accent"
+          onClick={() => setNavOpen((value) => !value)}
+        >
+          ☰
+        </button>
         <UserMenu me={me} />
       </header>
 
-      <div className="lg:flex">
-        {sidebarOpen ? (
-          <button
-            aria-label="Закрыть меню"
-            className="fixed inset-0 z-30 bg-primary/40 lg:hidden"
-            onClick={() => setSidebarOpen(false)}
-          />
-        ) : null}
+      {navOpen ? (
+        <button
+          aria-label="Закрыть меню"
+          className="fixed inset-0 z-20 bg-primary/40"
+          onClick={() => setNavOpen(false)}
+        />
+      ) : null}
 
-        <aside
-          className={cn(
-            'fixed bottom-0 left-0 top-12 z-40 w-64 transform border-r border-border bg-surface transition-transform lg:static lg:z-auto lg:shrink-0 lg:translate-x-0',
-            sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+      <aside
+        id="app-nav"
+        inert={!navOpen}
+        className={cn(
+          'fixed bottom-0 left-0 top-12 z-40 w-64 transform overflow-y-auto border-r border-border bg-surface transition-transform',
+          navOpen ? 'translate-x-0' : '-translate-x-full',
+        )}
+      >
+        <nav className="flex flex-col gap-1 p-3">
+          {hasAdmin ? (
+            <Link
+              href="/admin"
+              onClick={() => setNavOpen(false)}
+              className={cn(
+                'rounded-md px-3 py-2 text-sm font-medium',
+                pathname.startsWith('/admin')
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-foreground-soft hover:bg-accent',
+              )}
+            >
+              Администрирование
+            </Link>
+          ) : (
+            <p className="px-3 py-4 text-sm text-muted-foreground">Нет доступных модулей.</p>
           )}
-        >
-          <nav className="flex flex-col gap-1 p-3">
-            {nav.length > 0 ? (
-              <p className="px-2 pt-1 text-xs font-semibold uppercase text-faint">Администрирование</p>
-            ) : null}
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setSidebarOpen(false)}
-                className={cn(
-                  'rounded-md px-3 py-2 text-sm font-medium',
-                  pathname === item.href || pathname.startsWith(`${item.href}/`)
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-foreground-soft hover:bg-accent',
-                )}
-              >
-                {item.label}
-              </Link>
-            ))}
-            {nav.length === 0 ? (
-              <p className="px-3 py-4 text-sm text-muted-foreground">Нет доступных модулей.</p>
-            ) : null}
-          </nav>
-        </aside>
+        </nav>
+      </aside>
 
-        <div className="min-w-0 flex-1">
-          <main className="p-4 lg:p-6">{children}</main>
-        </div>
-      </div>
+      <main className="p-4 lg:p-6">{children}</main>
     </div>
   );
 }

@@ -38,6 +38,14 @@ test('сквозной сценарий администрирования', asy
   await expect(admin).toHaveURL(/\/admin\/users/);
   await expect(admin.getByRole('heading', { name: 'Пользователи' })).toBeVisible();
 
+  await admin.getByRole('button', { name: 'Меню' }).click();
+  await admin.getByRole('link', { name: 'Администрирование' }).click();
+  await expect(admin.getByRole('heading', { name: 'Администрирование' })).toBeVisible();
+  await expect(admin.getByRole('link', { name: 'Пользователи' })).toBeVisible();
+  await expect(admin.getByRole('link', { name: 'Роли' })).toBeVisible();
+  await expect(admin.getByRole('link', { name: 'Подразделения' })).toBeVisible();
+  await expect(admin.getByRole('link', { name: 'Журнал' })).toBeVisible();
+
   await admin.goto('/admin/departments');
   await admin.getByRole('button', { name: 'Добавить корневое' }).click();
   const departmentDialog = admin.getByRole('dialog');

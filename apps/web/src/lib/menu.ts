@@ -10,6 +10,11 @@ export function visibleModules(modules: readonly ModuleAccess[]): ModuleAccess[]
   return modules.filter((module) => module.level !== 'none');
 }
 
+/** Есть ли у пользователя доступ к администрированию (модуль admin с уровнем не none). */
+export function hasAdminAccess(modules: readonly ModuleAccess[]): boolean {
+  return modules.some((module) => module.key === 'admin' && module.level !== 'none');
+}
+
 export function adminNav(modules: readonly ModuleAccess[]): NavItem[] {
   const admin = modules.find((module) => module.key === 'admin');
   if (!admin || admin.level === 'none') return [];

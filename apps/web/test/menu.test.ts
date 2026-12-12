@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminNav, visibleModules } from '../src/lib/menu.js';
+import { adminNav, hasAdminAccess, visibleModules } from '../src/lib/menu.js';
 import type { ModuleAccess } from '../src/lib/types.js';
 
 const admin = (level: ModuleAccess['level']): ModuleAccess => ({
@@ -23,5 +23,13 @@ describe('меню по правам', () => {
     ]);
     expect(adminNav([admin('edit')])).toHaveLength(3);
     expect(adminNav([admin('full')]).map((item) => item.href)).toContain('/admin/audit');
+  });
+
+  it('hasAdminAccess учитывает уровень admin', () => {
+    expect(hasAdminAccess([admin('none')])).toBe(false);
+    expect(hasAdminAccess([admin('view')])).toBe(true);
+    expect(hasAdminAccess([admin('edit')])).toBe(true);
+    expect(hasAdminAccess([admin('full')])).toBe(true);
+    expect(hasAdminAccess([])).toBe(false);
   });
 });
