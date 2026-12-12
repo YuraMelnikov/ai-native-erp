@@ -1,6 +1,7 @@
 import type { AccessLevel } from '@erp/shared';
 import type {
   ApiIssue,
+  AuditResponse,
   DepartmentView,
   DepartmentsResponse,
   MeResponse,
@@ -94,6 +95,15 @@ export interface UserUpdatePayload {
   externalId?: string | null;
 }
 
+export interface AuditQuery {
+  entity?: string;
+  actorId?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
@@ -171,5 +181,18 @@ export const api = {
       request<{ temporaryPassword: string }>(`/admin/users/${id}/reset-password`, { method: 'POST' }),
     sessions: (id: string) => request<{ sessions: UserSession[] }>(`/admin/users/${id}/sessions`),
     revokeSessions: (id: string) => request<void>(`/admin/users/${id}/sessions`, { method: 'DELETE' }),
+  },
+  audit: {
+    list: (query: AuditQuery) => {
+      const params = new URLSearchParams();
+      if (query.entity) params.set('entity', query.entity);
+      if (query.actorId) params.set('actorId', query.actorId);
+      if (query.from) params.set('from', query.from);
+      if (query.to) params.set('to', query.to);
+      if (query.page) params.set('page', String(query.page));
+      if (query.pageSize) params.set('pageSize', String(query.pageSize));
+      const suffix = params.size > 0 ? `?${params.toString()}` : '';
+      return request<AuditResponse>(`/admin/audit${suffix}`);
+    },
   },
 };

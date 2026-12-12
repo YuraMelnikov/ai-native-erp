@@ -116,3 +116,19 @@ export interface UserSession {
   lastSeenAt: string;
   expiresAt: string;
 }
+
+export interface AuditEventView {
+  id: string;
+  actor: { id: string; login: string; fullName: string };
+  action: string;
+  entity: string;
+  entityId: string;
+  before: unknown;
+  after: unknown;
+  createdAt: string;
+}
+
+export interface AuditResponse {
+  events: AuditEventView[];
+  total: number;
+}
