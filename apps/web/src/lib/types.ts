@@ -43,3 +43,33 @@ export interface DepartmentView {
 export interface DepartmentsResponse {
   departments: DepartmentView[];
 }
+
+export interface ModuleDefinition {
+  key: string;
+  title: string;
+}
+
+export interface ModulesResponse {
+  modules: ModuleDefinition[];
+}
+
+export interface RolePermissionView {
+  moduleKey: string;
+  level: AccessLevel;
+  unknown: boolean;
+}
+
+export interface RoleView {
+  id: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  permissions: RolePermissionView[];
+  actions: { edit: Permit; deactivate: Permit };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RolesResponse {
+  roles: RoleView[];
+}

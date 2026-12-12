@@ -1,8 +1,12 @@
+import type { AccessLevel } from '@erp/shared';
 import type {
   ApiIssue,
   DepartmentView,
   DepartmentsResponse,
   MeResponse,
+  ModulesResponse,
+  RoleView,
+  RolesResponse,
 } from './types';
 
 export class ApiError extends Error {
@@ -44,6 +48,20 @@ export interface DepartmentUpdatePayload {
   parentId?: string | null;
   externalId?: string | null;
   archived?: boolean;
+}
+
+export interface RoleCreatePayload {
+  name: string;
+  description?: string | null;
+  permissions: Record<string, AccessLevel>;
+  isActive?: boolean;
+}
+
+export interface RoleUpdatePayload {
+  name?: string;
+  description?: string | null;
+  permissions?: Record<string, AccessLevel>;
+  isActive?: boolean;
 }
 
 interface RequestOptions {
@@ -93,5 +111,15 @@ export const api = {
       request<{ department: DepartmentView }>('/admin/departments', { method: 'POST', body }),
     update: (id: string, body: DepartmentUpdatePayload) =>
       request<{ department: DepartmentView }>(`/admin/departments/${id}`, { method: 'PATCH', body }),
+  },
+  modules: {
+    list: () => request<ModulesResponse>('/admin/modules'),
+  },
+  roles: {
+    list: () => request<RolesResponse>('/admin/roles'),
+    create: (body: RoleCreatePayload) =>
+      request<{ role: RoleView }>('/admin/roles', { method: 'POST', body }),
+    update: (id: string, body: RoleUpdatePayload) =>
+      request<{ role: RoleView }>(`/admin/roles/${id}`, { method: 'PATCH', body }),
   },
 };
