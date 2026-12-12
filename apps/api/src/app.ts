@@ -4,6 +4,7 @@ import { csrfPlugin } from './auth/csrf.js';
 import { authPlugin } from './auth/plugin.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db.js';
+import { authRoutes } from './routes/auth/index.js';
 import { healthRoutes } from './routes/health.js';
 
 export interface BuildOptions {
@@ -26,6 +27,7 @@ export function buildApp(config: AppConfig, options: BuildOptions): FastifyInsta
 
   app.register(helmet);
   app.register(healthRoutes, { prefix: '/api' });
+  app.register(authRoutes, { prefix: '/api/auth' });
 
   return app;
 }
