@@ -5,6 +5,24 @@
 
 ---
 
+## 2026-12-12 — T07: CSP без `script-src 'unsafe-inline'`
+
+- CSP со скриптами переехала из статического `next.config` в `apps/web/src/proxy.ts`: на каждый
+  запрос выдаётся nonce, Next подставляет его во все инлайн-скрипты. `script-src` теперь
+  `'self' 'nonce-…' 'strict-dynamic'`, в dev добавляется только `'unsafe-eval'` для HMR (F06).
+- `layout.tsx` получил `dynamic = 'force-dynamic'`: без этого App Router генерировал страницы
+  статически, запекая инлайн-скрипты без nonce — браузер бы их заблокировал. Проверено сборкой:
+  было `○ (Static)`, стало `ƒ (Dynamic)`.
+- `securityHeaders()` больше не ставит CSP (ей нужен per-request nonce), остальные заголовки и HSTS
+  сохранены.
+- Файлы: `apps/web/security-headers.ts`, `apps/web/src/proxy.ts`, `apps/web/src/app/layout.tsx`,
+  `apps/web/test/{security-headers.test.ts,proxy.test.ts}`, `WORKLOG.md`.
+- Проверено: web 30 tests; `next build` зелёный; на `next start` CSP-нонс в заголовке совпадает с
+  nonce инлайн-скриптов; e2e — 1 passed; `pnpm check` и `pnpm check:db` зелёные.
+- Не сделано: T08–T14. `style-src 'unsafe-inline'` оставлен: стили Next/React, не скрипты.
+
+---
+
 ## 2026-12-12 — T06: аудит смены пароля
 
 - Веб-смена своего пароля пишется в журнал как `change_password` (актор — сам пользователь,

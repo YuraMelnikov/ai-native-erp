@@ -4,15 +4,14 @@ export interface Header {
 }
 
 /**
- * Заголовки защиты для страниц веб-приложения (API ставит свои через helmet).
- * script-src с 'unsafe-inline': App Router вставляет инлайн-скрипты с данными страницы; nonce потребовал бы
- * динамического рендера каждой страницы. От XSS защищает в первую очередь то, что HTML из данных не вставляется
- * (React экранирует, dangerouslySetInnerHTML запрещён линтером); CSP здесь — второй рубеж и запрет встраивания.
+ * CSP для страниц: nonce выдаёт `src/proxy.ts` на каждый запрос, Next подставляет его в свои
+ * инлайн-скрипты. `strict-dynamic` оставляет загрузку только скриптам с nonce и их потомкам,
+ * поэтому `'unsafe-inline'` в script-src больше не нужен (F06).
  */
-export function securityHeaders(dev: boolean): Header[] {
-  const csp = [
+export function contentSecurityPolicy(nonce: string, dev: boolean): string {
+  return [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ''}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
@@ -22,8 +21,14 @@ export function securityHeaders(dev: boolean): Header[] {
     "form-action 'self'",
     "frame-ancestors 'none'",
   ].join('; ');
+}
+
+/**
+ * Заголовки защиты для страниц веб-приложения (API ставит свои через helmet). CSP ставит
+ * `src/proxy.ts` — ей нужен per-request nonce, статический заголовок из next.config не подходит.
+ */
+export function securityHeaders(dev: boolean): Header[] {
   const headers: Header[] = [
-    { key: 'Content-Security-Policy', value: csp },
     { key: 'X-Frame-Options', value: 'DENY' },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
     { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },

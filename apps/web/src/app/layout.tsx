@@ -13,6 +13,10 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+// CSP-нонс выдаётся на запрос (src/proxy.ts), поэтому статическая генерация страниц
+// запекала бы инлайн-скрипты без nonce и браузер их бы блокировал.
+export const dynamic = 'force-dynamic';
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="ru">
