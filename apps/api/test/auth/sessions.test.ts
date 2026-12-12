@@ -27,8 +27,9 @@ describe.skipIf(!TEST_DATABASE_URL)('серверные сессии', () => {
     await db.$disconnect();
   });
 
-  async function seed(): Promise<{ userId: string; sessionId: string; token: string }> {
+  async function seed(): Promise<{ userId: string; sessionId: string; token: string; parentId: string; childId: string }> {
     const department = await db.department.create({ data: { name: 'Склад' } });
+    const child = await db.department.create({ data: { name: 'Склад-2', parentId: department.id } });
     const role = await db.role.create({
       data: { name: 'Наблюдатель', permissions: { create: { moduleKey: 'admin', level: 'view' } } },
     });
@@ -42,7 +43,13 @@ describe.skipIf(!TEST_DATABASE_URL)('серверные сессии', () => {
       },
     });
     const session = await createSession(db, { userId: user.id, remember: false, userAgent: 'vitest' });
-    return { userId: user.id, sessionId: session.sessionId, token: session.token };
+    return {
+      userId: user.id,
+      sessionId: session.sessionId,
+      token: session.token,
+      parentId: department.id,
+      childId: child.id,
+    };
   }
 
   it('создаёт сессию: в БД только SHA-256 от токена', async () => {
@@ -58,12 +65,14 @@ describe.skipIf(!TEST_DATABASE_URL)('серверные сессии', () => {
   });
 
   it('резолвит сессию в пользователя с уровнями и подразделениями', async () => {
-    const { userId, token } = await seed();
+    const { userId, token, parentId, childId } = await seed();
     const user = await resolveSession(db, token);
     expect(user).not.toBeNull();
     expect(user?.id).toBe(userId);
     expect(user?.levels.admin).toBe('view');
     expect(user?.departmentIds).toHaveLength(1);
+    expect(user?.departmentIds).toEqual([parentId]);
+    expect(user?.departmentScope).toEqual(expect.arrayContaining([parentId, childId]));
     expect(await resolveSession(db, 'wrong-token')).toBeNull();
   });
 

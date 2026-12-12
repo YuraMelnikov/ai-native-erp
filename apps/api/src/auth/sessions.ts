@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { effectiveLevels, sessionExpiresAt, type AccessLevels } from '@erp/shared';
+import { effectiveLevels, sessionExpiresAt, visibleDepartmentIds, type AccessLevels } from '@erp/shared';
 import type { Db } from '../db.js';
 
 export const SESSION_COOKIE = 'erp_session';
@@ -25,6 +25,8 @@ export interface SessionUser {
   readonly allDepartments: boolean;
   readonly levels: AccessLevels;
   readonly departmentIds: readonly string[];
+  /** Подразделения с потомками; `null` — ограничения нет (`allDepartments`). */
+  readonly departmentScope: readonly string[] | null;
   readonly sessionId: string;
   readonly remember: boolean;
   readonly expiresAt: Date;
@@ -72,6 +74,10 @@ export async function resolveSession(db: Db, token: string, now: Date = new Date
 
   if (!session || session.expiresAt.getTime() <= now.getTime() || !session.user.isActive) return null;
 
+  const assignedDepartmentIds = session.user.departments.map((department) => department.departmentId);
+  const departmentTree = await db.department.findMany({ select: { id: true, parentId: true } });
+  const scope = visibleDepartmentIds(departmentTree, assignedDepartmentIds, session.user.allDepartments);
+
   const roles = session.user.roles.map((userRole) => ({
     isActive: userRole.role.isActive,
     permissions: userRole.role.permissions.map((permission) => ({
@@ -87,7 +93,8 @@ export async function resolveSession(db: Db, token: string, now: Date = new Date
     mustChangePassword: session.user.mustChangePassword,
     allDepartments: session.user.allDepartments,
     levels: effectiveLevels(roles),
-    departmentIds: session.user.departments.map((department) => department.departmentId),
+    departmentIds: assignedDepartmentIds,
+    departmentScope: scope ? [...scope] : null,
     sessionId: session.id,
     remember: session.remember,
     expiresAt: session.expiresAt,

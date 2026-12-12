@@ -28,6 +28,7 @@ export interface SeedUserOptions {
   readonly mustChangePassword?: boolean;
   readonly adminLevel?: AccessLevel;
   readonly passwordHash?: string;
+  readonly departmentIds?: readonly string[];
 }
 
 export async function seedUser(
@@ -50,6 +51,10 @@ export async function seedUser(
       isActive: options.isActive ?? true,
       mustChangePassword: options.mustChangePassword ?? true,
       roles: { create: { roleId: role.id } },
+      departments:
+        options.departmentIds && options.departmentIds.length > 0
+          ? { create: options.departmentIds.map((departmentId) => ({ departmentId })) }
+          : undefined,
     },
   });
   return { userId: user.id, password };
