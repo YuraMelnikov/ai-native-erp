@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Modal } from '@/components/modal';
-import { Badge, Button, FieldError, Input, Label } from '@/components/ui';
+import { Badge, Button, Checkbox, FieldError, Input, Label } from '@/components/ui';
 import { api, ApiError, type UserCreatePayload, type UserUpdatePayload } from '@/lib/api';
 import type { DepartmentView, RoleView, UserView } from '@/lib/types';
 
@@ -78,7 +78,9 @@ export function UserFormModal({
 
   const mutation = useMutation({
     mutationFn: (payload: UserCreatePayload | UserUpdatePayload) =>
-      user ? api.users.update(user.id, payload as UserUpdatePayload) : api.users.create(payload as UserCreatePayload),
+      user
+        ? api.users.update(user.id, payload as UserUpdatePayload)
+        : api.users.create(payload as UserCreatePayload),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
       toast.success(user ? 'Пользователь изменён' : 'Пользователь создан');
@@ -95,7 +97,9 @@ export function UserFormModal({
   const departmentOptions = flattenDepartments(
     // buildTree возвращает вложенные узлы; для чекбоксов нужен плоский список с отступом.
     (() => {
-      const byId = new Map(departments.map((department) => [department.id, { ...department, children: [] as unknown[] }]));
+      const byId = new Map(
+        departments.map((department) => [department.id, { ...department, children: [] as unknown[] }]),
+      );
       const roots: Array<DepartmentView & { children: unknown[] }> = [];
       for (const node of byId.values()) {
         const parent = node.parentId ? byId.get(node.parentId) : undefined;
@@ -138,7 +142,8 @@ export function UserFormModal({
       if (normalizedExternalId !== user.externalId) patch.externalId = normalizedExternalId;
     }
     if (canEditRoles && !arraysEqual(roleIds, user.roleIds)) patch.roleIds = roleIds;
-    if (canEditDepartments && !arraysEqual(departmentIds, user.departmentIds)) patch.departmentIds = departmentIds;
+    if (canEditDepartments && !arraysEqual(departmentIds, user.departmentIds))
+      patch.departmentIds = departmentIds;
     if (canSetAllDepartments && allDepartments !== user.allDepartments) patch.allDepartments = allDepartments;
 
     if (Object.keys(patch).length === 0) {
@@ -175,7 +180,7 @@ export function UserFormModal({
     >
       <div className="space-y-4">
         {user ? (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Логин: <span className="font-mono">{user.login}</span>
           </p>
         ) : (
@@ -190,7 +195,9 @@ export function UserFormModal({
           <Label htmlFor="user-full-name">ФИО</Label>
           <Input id="user-full-name" disabled={!canEditProfile} {...form.register('fullName')} />
           <FieldError message={form.formState.errors.fullName?.message} />
-          {!canEditProfile ? <p className="mt-1 text-xs text-slate-500">{user?.actions.editProfile.reason}</p> : null}
+          {!canEditProfile ? (
+            <p className="mt-1 text-xs text-muted-foreground">{user?.actions.editProfile.reason}</p>
+          ) : null}
         </div>
 
         <div>
@@ -199,15 +206,13 @@ export function UserFormModal({
           <FieldError message={form.formState.errors.externalId?.message} />
         </div>
 
-        <fieldset disabled={!canEditRoles} className="rounded-md border border-slate-200 p-3">
-          <legend className="px-1 text-sm font-medium text-slate-700">Роли</legend>
-          {roles.length === 0 ? <p className="text-sm text-slate-500">Ролей нет.</p> : null}
+        <fieldset disabled={!canEditRoles} className="rounded-md border border-border p-3">
+          <legend className="px-1 text-sm font-medium text-foreground-soft">Роли</legend>
+          {roles.length === 0 ? <p className="text-sm text-muted-foreground">Ролей нет.</p> : null}
           <div className="grid gap-1 sm:grid-cols-2">
             {roles.map((role) => (
               <label key={role.id} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 rounded border-slate-300"
+                <Checkbox
                   checked={roleIds.includes(role.id)}
                   onChange={(event) =>
                     setRoleIds((current) =>
@@ -220,22 +225,24 @@ export function UserFormModal({
               </label>
             ))}
           </div>
-          {!canEditRoles ? <p className="mt-1 text-xs text-slate-500">{user?.actions.editRoles.reason}</p> : null}
+          {!canEditRoles ? (
+            <p className="mt-1 text-xs text-muted-foreground">{user?.actions.editRoles.reason}</p>
+          ) : null}
         </fieldset>
 
-        <fieldset disabled={!canEditDepartments} className="rounded-md border border-slate-200 p-3">
-          <legend className="px-1 text-sm font-medium text-slate-700">Подразделения</legend>
+        <fieldset disabled={!canEditDepartments} className="rounded-md border border-border p-3">
+          <legend className="px-1 text-sm font-medium text-foreground-soft">Подразделения</legend>
           <label className="mb-2 flex items-center gap-2 text-sm font-normal">
-            <input
-              type="checkbox"
-              className="h-4 w-4 rounded border-slate-300"
+            <Checkbox
               checked={allDepartments}
               disabled={!canSetAllDepartments}
               onChange={(event) => setAllDepartments(event.target.checked)}
             />
             Все подразделения
           </label>
-          {!canSetAllDepartments ? <p className="mb-1 text-xs text-slate-500">{user?.actions.setAllDepartments.reason}</p> : null}
+          {!canSetAllDepartments ? (
+            <p className="mb-1 text-xs text-muted-foreground">{user?.actions.setAllDepartments.reason}</p>
+          ) : null}
           <div className="space-y-1">
             {departmentOptions.map((department) => (
               <label
@@ -243,9 +250,7 @@ export function UserFormModal({
                 className="flex items-center gap-2 text-sm"
                 style={{ paddingLeft: `${department.depth * 16}px` }}
               >
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 rounded border-slate-300"
+                <Checkbox
                   checked={departmentIds.includes(department.id)}
                   disabled={allDepartments}
                   onChange={(event) =>
@@ -261,10 +266,12 @@ export function UserFormModal({
               </label>
             ))}
           </div>
-          {!canEditDepartments ? <p className="mt-1 text-xs text-slate-500">{user?.actions.editDepartments.reason}</p> : null}
+          {!canEditDepartments ? (
+            <p className="mt-1 text-xs text-muted-foreground">{user?.actions.editDepartments.reason}</p>
+          ) : null}
         </fieldset>
 
-        {serverError ? <p className="text-sm text-red-600">{serverError}</p> : null}
+        {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
       </div>
     </Modal>
   );

@@ -5,6 +5,28 @@
 
 ---
 
+## 2026-12-12 — Единый стиль web: дизайн-токены и общие примитивы
+
+- В `apps/web/src/app/globals.css` добавлен блок `@theme` с семантическими токенами:
+  поверхности (`background/surface/muted/accent`), текст (`foreground/foreground-soft/
+  muted-foreground/faint`), границы и фокус (`border/input/input-focus/ring`), `primary`,
+  `danger`, `success`, `warning`. Значения — точная oklch-палитра Tailwind v4 (slate/red/
+  green/amber), поэтому внешний вид не изменился; бренд и состояния теперь в одном месте.
+- `ui.tsx` переведён на токены и пополнен общими примитивами: `Card`, `Banner`, `FilterBar`,
+  `FilterField`, `Pagination`, `Table`, `TableHead`, `Checkbox`. Повторявшиеся вручную блоки
+  (обёртки таблиц, панели фильтров, баннеры ошибок/предупреждений, пагинация, чекбоксы)
+  сведены в одно место.
+- `shell`, `modal`, страницы `login/change-password/users/roles/departments/audit` и admin-формы
+  переведены на примитивы; сырых `slate/red/amber/green/white` классов в `apps/web/src` не осталось.
+- Файлы: `apps/web/src/**`, `WORKLOG.md`. В git не закоммичено (ждёт решения).
+- Проверено: `pnpm check` (typecheck, lint, web 6/6, api 27 passed), `next build`, prod-сервер
+  отдаёт `/login`, `/change-password`, `/admin/users`, `/` с кодом 200 и токен-классами.
+  Скриншот не снят: браузера в среде нет (Playwright-браузеры не установлены).
+- Не сделано: смена бренд-акцента — оставлен нейтральный `slate-900`, чтобы не менять вид;
+  при желании меняется один токен `--color-primary`.
+
+---
+
 ## 2026-12-12 — Модуль «Администрирование»: фундамент готов
 
 - Собраны Фазы 1–5: RBAC-реестр модулей и уровни, дерево подразделений и `scopeWhere`, argon2id,

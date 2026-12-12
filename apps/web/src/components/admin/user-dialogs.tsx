@@ -20,19 +20,12 @@ export function TemporaryPasswordModal({ password, onClose }: { password: string
   }
 
   return (
-    <Modal
-      open
-      title="Временный пароль"
-      onClose={onClose}
-      footer={
-        <Button onClick={onClose}>Готово</Button>
-      }
-    >
-      <p className="text-sm text-slate-700">
+    <Modal open title="Временный пароль" onClose={onClose} footer={<Button onClick={onClose}>Готово</Button>}>
+      <p className="text-sm text-foreground-soft">
         Пароль показывается один раз. Передайте его пользователю: при первом входе он обязан сменить пароль.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <code className="rounded-md bg-slate-100 px-3 py-2 font-mono text-sm">{password}</code>
+        <code className="rounded-md bg-accent px-3 py-2 font-mono text-sm">{password}</code>
         <Button variant="secondary" onClick={() => void copy()}>
           Скопировать
         </Button>
@@ -86,30 +79,30 @@ export function UserSessionsModal({ user, onClose }: { user: UserView; onClose: 
       }
     >
       {sessions.isLoading ? <Spinner /> : null}
-      {sessions.error ? <p className="text-sm text-red-600">Не удалось загрузить сессии</p> : null}
+      {sessions.error ? <p className="text-sm text-danger">Не удалось загрузить сессии</p> : null}
       {sessions.data && sessions.data.sessions.length === 0 ? (
-        <p className="text-sm text-slate-500">Активных сессий нет.</p>
+        <p className="text-sm text-muted-foreground">Активных сессий нет.</p>
       ) : null}
       {sessions.data && sessions.data.sessions.length > 0 ? (
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-accent">
           {sessions.data.sessions.map((session) => (
             <li key={session.id} className="py-2 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{session.userAgent ?? 'Неизвестное устройство'}</span>
                 {session.remember ? <Badge tone="green">запомнено</Badge> : null}
               </div>
-              <p className="text-xs text-slate-500">
-                Вход: {formatDateTime(session.createdAt)} · активность: {formatDateTime(session.lastSeenAt)} · до{' '}
-                {formatDateTime(session.expiresAt)}
+              <p className="text-xs text-muted-foreground">
+                Вход: {formatDateTime(session.createdAt)} · активность: {formatDateTime(session.lastSeenAt)} ·
+                до {formatDateTime(session.expiresAt)}
               </p>
             </li>
           ))}
         </ul>
       ) : null}
       {!user.actions.revokeSessions.allowed ? (
-        <p className="mt-2 text-xs text-slate-500">{user.actions.revokeSessions.reason}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{user.actions.revokeSessions.reason}</p>
       ) : null}
-      {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
     </Modal>
   );
 }
@@ -153,13 +146,13 @@ export function UserActivityModal({ user, onClose }: { user: UserView; onClose: 
         </>
       }
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-foreground-soft">
         {user.isActive
           ? `«${user.fullName}» не сможет войти, все его сессии будут завершены. Учётная запись не удаляется.`
           : `«${user.fullName}» снова сможет войти в систему.`}
       </p>
-      {!permit.allowed ? <p className="mt-2 text-sm text-slate-500">{permit.reason}</p> : null}
-      {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+      {!permit.allowed ? <p className="mt-2 text-sm text-muted-foreground">{permit.reason}</p> : null}
+      {error ? <p className="mt-2 text-sm text-danger">{error}</p> : null}
     </Modal>
   );
 }

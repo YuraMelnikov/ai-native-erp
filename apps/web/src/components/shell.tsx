@@ -39,7 +39,7 @@ function UserMenu({ me }: { me: MeResponse }) {
     <div className="relative" ref={menuRef}>
       <button
         type="button"
-        className="rounded-md px-2 py-1 text-sm font-medium text-slate-800 hover:bg-slate-100"
+        className="rounded-md px-2 py-1 text-sm font-medium text-foreground-soft hover:bg-accent"
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -47,11 +47,14 @@ function UserMenu({ me }: { me: MeResponse }) {
         {me.user.fullName} ▾
       </button>
       {open ? (
-        <div role="menu" className="absolute right-0 z-50 mt-1 w-48 rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+        <div
+          role="menu"
+          className="absolute right-0 z-50 mt-1 w-48 rounded-md border border-border bg-surface py-1 shadow-lg"
+        >
           <Link
             href="/change-password"
             role="menuitem"
-            className="block px-3 py-2 text-sm hover:bg-slate-50"
+            className="block px-3 py-2 text-sm hover:bg-muted"
             onClick={() => setOpen(false)}
           >
             Сменить пароль
@@ -59,7 +62,7 @@ function UserMenu({ me }: { me: MeResponse }) {
           <button
             type="button"
             role="menuitem"
-            className="block w-full px-3 py-2 text-left text-sm text-red-700 hover:bg-red-50 disabled:opacity-50"
+            className="block w-full px-3 py-2 text-left text-sm text-danger-text hover:bg-danger-surface disabled:opacity-50"
             onClick={() => logout.mutate()}
             disabled={logout.isPending}
           >
@@ -77,18 +80,18 @@ export function Shell({ me, children }: { me: MeResponse; children: ReactNode })
   const nav = adminNav(me.modules);
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-slate-200 bg-white px-3">
+    <div className="min-h-screen bg-background">
+      <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b border-border bg-surface px-3">
         <div className="flex items-center gap-2">
           <button
             type="button"
             aria-label="Меню"
-            className="rounded p-1.5 text-lg hover:bg-slate-100 lg:hidden"
+            className="rounded p-1.5 text-lg hover:bg-accent lg:hidden"
             onClick={() => setSidebarOpen((value) => !value)}
           >
             ☰
           </button>
-          <Link href="/" className="text-sm font-semibold tracking-wide text-slate-900">
+          <Link href="/" className="text-sm font-semibold tracking-wide text-foreground">
             ERP
           </Link>
         </div>
@@ -99,20 +102,20 @@ export function Shell({ me, children }: { me: MeResponse; children: ReactNode })
         {sidebarOpen ? (
           <button
             aria-label="Закрыть меню"
-            className="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+            className="fixed inset-0 z-30 bg-primary/40 lg:hidden"
             onClick={() => setSidebarOpen(false)}
           />
         ) : null}
 
         <aside
           className={cn(
-            'fixed bottom-0 left-0 top-12 z-40 w-64 transform border-r border-slate-200 bg-white transition-transform lg:static lg:z-auto lg:shrink-0 lg:translate-x-0',
+            'fixed bottom-0 left-0 top-12 z-40 w-64 transform border-r border-border bg-surface transition-transform lg:static lg:z-auto lg:shrink-0 lg:translate-x-0',
             sidebarOpen ? 'translate-x-0' : '-translate-x-full',
           )}
         >
           <nav className="flex flex-col gap-1 p-3">
             {nav.length > 0 ? (
-              <p className="px-2 pt-1 text-xs font-semibold uppercase text-slate-400">Администрирование</p>
+              <p className="px-2 pt-1 text-xs font-semibold uppercase text-faint">Администрирование</p>
             ) : null}
             {nav.map((item) => (
               <Link
@@ -122,15 +125,15 @@ export function Shell({ me, children }: { me: MeResponse; children: ReactNode })
                 className={cn(
                   'rounded-md px-3 py-2 text-sm font-medium',
                   pathname === item.href || pathname.startsWith(`${item.href}/`)
-                    ? 'bg-slate-900 text-white'
-                    : 'text-slate-700 hover:bg-slate-100',
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-foreground-soft hover:bg-accent',
                 )}
               >
                 {item.label}
               </Link>
             ))}
             {nav.length === 0 ? (
-              <p className="px-3 py-4 text-sm text-slate-500">Нет доступных модулей.</p>
+              <p className="px-3 py-4 text-sm text-muted-foreground">Нет доступных модулей.</p>
             ) : null}
           </nav>
         </aside>

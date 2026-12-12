@@ -9,7 +9,7 @@ import {
   EditDepartmentModal,
   MoveDepartmentModal,
 } from '@/components/admin/department-forms';
-import { Badge, Button, EmptyState, PageHeader, Spinner } from '@/components/ui';
+import { Badge, Banner, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import type { DepartmentView } from '@/lib/types';
 import { useMe } from '@/lib/use-me';
@@ -44,11 +44,11 @@ function DepartmentNode({
   return (
     <div>
       <div
-        className="flex flex-wrap items-center gap-2 border-b border-slate-100 px-3 py-2 hover:bg-slate-50"
+        className="flex flex-wrap items-center gap-2 border-b border-accent px-3 py-2 hover:bg-muted"
         style={{ paddingLeft: `${12 + depth * 20}px` }}
       >
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{node.name}</span>
-        {node.externalId ? <span className="text-xs text-slate-400">{node.externalId}</span> : null}
+        {node.externalId ? <span className="text-xs text-faint">{node.externalId}</span> : null}
         {node.archivedAt ? <Badge tone="amber">Архив</Badge> : null}
         <div className="flex flex-wrap gap-1">
           <Button
@@ -136,20 +136,24 @@ export default function DepartmentsPage() {
 
       {departments.isLoading ? <Spinner /> : null}
       {departments.error ? (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {departments.error instanceof Error ? departments.error.message : 'Не удалось загрузить подразделения'}
-        </p>
+        <Banner tone="danger">
+          {departments.error instanceof Error
+            ? departments.error.message
+            : 'Не удалось загрузить подразделения'}
+        </Banner>
       ) : null}
 
       {!departments.isLoading && !departments.error && items.length === 0 ? (
         <EmptyState
           title="Подразделений пока нет"
-          description={canEdit ? 'Создайте первое подразделение или корневое дерево.' : 'Обратитесь к администратору.'}
+          description={
+            canEdit ? 'Создайте первое подразделение или корневое дерево.' : 'Обратитесь к администратору.'
+          }
         />
       ) : null}
 
       {tree.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <Card className="overflow-x-auto">
           {tree.map((node) => (
             <DepartmentNode
               key={node.id}
@@ -162,7 +166,7 @@ export default function DepartmentsPage() {
               onArchive={setArchiveTarget}
             />
           ))}
-        </div>
+        </Card>
       ) : null}
 
       {createTarget ? (

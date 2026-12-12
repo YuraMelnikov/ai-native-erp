@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Button, FieldError, Input, Label, Spinner } from '@/components/ui';
+import { Banner, Button, FieldError, Input, Label, Spinner } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import type { MeResponse } from '@/lib/types';
 import { useRequireMe } from '@/lib/use-require-me';
@@ -68,15 +68,15 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md rounded-xl border border-border bg-surface p-6 shadow-sm">
         <h1 className="text-xl font-semibold">Смена пароля</h1>
         {me.data.user.mustChangePassword ? (
-          <p className="mt-2 rounded-md bg-amber-50 p-2 text-sm text-amber-800">
+          <Banner tone="warning" className="mt-2">
             Сейчас действует временный пароль. Смените его, чтобы продолжить работу.
-          </p>
+          </Banner>
         ) : (
-          <p className="mt-1 text-sm text-slate-500">Новый пароль должен отличаться от текущего.</p>
+          <p className="mt-1 text-sm text-muted-foreground">Новый пароль должен отличаться от текущего.</p>
         )}
 
         <form
@@ -99,9 +99,14 @@ export default function ChangePasswordPage() {
           </div>
           <div>
             <Label htmlFor="newPassword">Новый пароль</Label>
-            <Input id="newPassword" type="password" autoComplete="new-password" {...form.register('newPassword')} />
+            <Input
+              id="newPassword"
+              type="password"
+              autoComplete="new-password"
+              {...form.register('newPassword')}
+            />
             <FieldError message={form.formState.errors.newPassword?.message} />
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-muted-foreground">
               Не короче 10 символов: заглавная буква, цифра и специальный символ.
             </p>
           </div>

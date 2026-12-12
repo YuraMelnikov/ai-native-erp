@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { RoleFormModal } from '@/components/admin/role-form';
 import { Modal } from '@/components/modal';
-import { Badge, Button, EmptyState, PageHeader, Spinner } from '@/components/ui';
+import { Badge, Banner, Button, EmptyState, PageHeader, Spinner, Table, TableHead } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import type { RolePermissionView, RoleView } from '@/lib/types';
@@ -19,7 +19,7 @@ const LEVEL_LABELS: Record<string, string> = {
 };
 
 function PermissionsSummary({ permissions }: { permissions: RolePermissionView[] }) {
-  if (permissions.length === 0) return <span className="text-xs text-slate-400">Нет прав</span>;
+  if (permissions.length === 0) return <span className="text-xs text-faint">Нет прав</span>;
   return (
     <div className="flex flex-wrap gap-1">
       {permissions.map((permission) => (
@@ -27,8 +27,8 @@ function PermissionsSummary({ permissions }: { permissions: RolePermissionView[]
           key={permission.moduleKey}
           className={
             permission.unknown
-              ? 'rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800'
-              : 'rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700'
+              ? 'rounded bg-warning-soft px-2 py-0.5 text-xs text-warning-text'
+              : 'rounded bg-accent px-2 py-0.5 text-xs text-foreground-soft'
           }
           title={permission.unknown ? 'Ключ вне реестра модулей' : undefined}
         >
@@ -85,9 +85,9 @@ export default function RolesPage() {
 
       {roles.isLoading ? <Spinner /> : null}
       {roles.error ? (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+        <Banner tone="danger">
           {roles.error instanceof Error ? roles.error.message : 'Не удалось загрузить роли'}
-        </p>
+        </Banner>
       ) : null}
 
       {!roles.isLoading && !roles.error && items.length === 0 ? (
@@ -95,61 +95,63 @@ export default function RolesPage() {
       ) : null}
 
       {items.length > 0 ? (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              <tr>
-                <th className="px-3 py-2 font-medium">Роль</th>
-                <th className="px-3 py-2 font-medium">Права</th>
-                <th className="px-3 py-2 font-medium">Статус</th>
-                <th className="px-3 py-2 font-medium">Изменена</th>
-                <th className="px-3 py-2 text-right font-medium">Действия</th>
+        <Table minWidth="min-w-[760px]">
+          <TableHead>
+            <tr>
+              <th className="px-3 py-2 font-medium">Роль</th>
+              <th className="px-3 py-2 font-medium">Права</th>
+              <th className="px-3 py-2 font-medium">Статус</th>
+              <th className="px-3 py-2 font-medium">Изменена</th>
+              <th className="px-3 py-2 text-right font-medium">Действия</th>
+            </tr>
+          </TableHead>
+          <tbody>
+            {items.map((role) => (
+              <tr key={role.id} className="border-t border-accent align-top">
+                <td className="px-3 py-2">
+                  <p className="font-medium">{role.name}</p>
+                  {role.description ? (
+                    <p className="text-xs text-muted-foreground">{role.description}</p>
+                  ) : null}
+                </td>
+                <td className="px-3 py-2">
+                  <PermissionsSummary permissions={role.permissions} />
+                </td>
+                <td className="px-3 py-2">
+                  <Badge tone={role.isActive ? 'green' : 'slate'}>
+                    {role.isActive ? 'активна' : 'выключена'}
+                  </Badge>
+                </td>
+                <td className="px-3 py-2 text-xs text-muted-foreground">{formatDateTime(role.updatedAt)}</td>
+                <td className="px-3 py-2">
+                  <div className="flex justify-end gap-1">
+                    <Button
+                      variant="secondary"
+                      className="px-2 py-1 text-xs"
+                      disabled={!role.actions.edit.allowed}
+                      title={role.actions.edit.reason ?? undefined}
+                      onClick={() => setFormRole(role)}
+                    >
+                      Изменить
+                    </Button>
+                    <Button
+                      variant={role.isActive ? 'ghost' : 'secondary'}
+                      className="px-2 py-1 text-xs"
+                      disabled={!role.actions.deactivate.allowed}
+                      title={role.actions.deactivate.reason ?? undefined}
+                      onClick={() => {
+                        setStatusError(null);
+                        setStatusTarget(role);
+                      }}
+                    >
+                      {role.isActive ? 'Деактивировать' : 'Активировать'}
+                    </Button>
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {items.map((role) => (
-                <tr key={role.id} className="border-t border-slate-100 align-top">
-                  <td className="px-3 py-2">
-                    <p className="font-medium">{role.name}</p>
-                    {role.description ? <p className="text-xs text-slate-500">{role.description}</p> : null}
-                  </td>
-                  <td className="px-3 py-2">
-                    <PermissionsSummary permissions={role.permissions} />
-                  </td>
-                  <td className="px-3 py-2">
-                    <Badge tone={role.isActive ? 'green' : 'slate'}>{role.isActive ? 'активна' : 'выключена'}</Badge>
-                  </td>
-                  <td className="px-3 py-2 text-xs text-slate-500">{formatDateTime(role.updatedAt)}</td>
-                  <td className="px-3 py-2">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="secondary"
-                        className="px-2 py-1 text-xs"
-                        disabled={!role.actions.edit.allowed}
-                        title={role.actions.edit.reason ?? undefined}
-                        onClick={() => setFormRole(role)}
-                      >
-                        Изменить
-                      </Button>
-                      <Button
-                        variant={role.isActive ? 'ghost' : 'secondary'}
-                        className="px-2 py-1 text-xs"
-                        disabled={!role.actions.deactivate.allowed}
-                        title={role.actions.deactivate.reason ?? undefined}
-                        onClick={() => {
-                          setStatusError(null);
-                          setStatusTarget(role);
-                        }}
-                      >
-                        {role.isActive ? 'Деактивировать' : 'Активировать'}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </Table>
       ) : null}
 
       {formRole ? (
@@ -182,12 +184,12 @@ export default function RolesPage() {
             </>
           }
         >
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-foreground-soft">
             {statusTarget.isActive
               ? `Роль «${statusTarget.name}» перестанет давать права всем пользователям.`
               : `Роль «${statusTarget.name}» снова начнёт давать права.`}
           </p>
-          {statusError ? <p className="mt-2 text-sm text-red-600">{statusError}</p> : null}
+          {statusError ? <p className="mt-2 text-sm text-danger">{statusError}</p> : null}
         </Modal>
       ) : null}
     </div>

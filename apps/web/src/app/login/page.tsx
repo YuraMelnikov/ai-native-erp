@@ -8,7 +8,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import type { z } from 'zod';
-import { Button, FieldError, Input, Label, Spinner } from '@/components/ui';
+import { Button, Checkbox, FieldError, Input, Label, Spinner } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import type { MeResponse } from '@/lib/types';
 import { useMe } from '@/lib/use-me';
@@ -58,10 +58,10 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-6 shadow-sm">
         <h1 className="text-xl font-semibold">Вход в ERP</h1>
-        <p className="mt-1 text-sm text-slate-500">Логин и пароль выдаёт администратор.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Логин и пароль выдаёт администратор.</p>
 
         <form
           className="mt-5 space-y-4"
@@ -92,8 +92,8 @@ export default function LoginPage() {
             <FieldError message={form.formState.errors.password?.message} />
           </div>
 
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" className="h-4 w-4 rounded border-slate-300" {...form.register('remember')} />
+          <label className="flex items-center gap-2 text-sm text-foreground-soft">
+            <Checkbox {...form.register('remember')} />
             Запомнить это устройство
           </label>
 

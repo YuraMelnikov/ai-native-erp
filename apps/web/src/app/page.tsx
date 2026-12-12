@@ -53,12 +53,12 @@ export default function HomePage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
       <h1 className="text-xl font-semibold">Нет доступных модулей</h1>
-      <p className="text-sm text-slate-500">
+      <p className="text-sm text-muted-foreground">
         Обратитесь к администратору: вашей учётной записи не назначено ни одного права.
       </p>
       <button
         type="button"
-        className="text-sm text-slate-700 underline underline-offset-2"
+        className="text-sm text-foreground-soft underline underline-offset-2"
         onClick={() => logout.mutate()}
         disabled={logout.isPending}
       >

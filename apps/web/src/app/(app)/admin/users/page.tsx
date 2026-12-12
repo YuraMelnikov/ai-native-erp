@@ -2,16 +2,30 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { flexRender } from '@tanstack/react-table';
-import {
-  getCoreRowModel,
-  useLegacyTable,
-  type LegacyColumnDef,
-} from '@tanstack/react-table/legacy';
+import { getCoreRowModel, useLegacyTable, type LegacyColumnDef } from '@tanstack/react-table/legacy';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { TemporaryPasswordModal, UserActivityModal, UserSessionsModal } from '@/components/admin/user-dialogs';
+import {
+  TemporaryPasswordModal,
+  UserActivityModal,
+  UserSessionsModal,
+} from '@/components/admin/user-dialogs';
 import { UserFormModal } from '@/components/admin/user-form';
-import { Badge, Button, EmptyState, Input, PageHeader, Select, Spinner } from '@/components/ui';
+import {
+  Badge,
+  Banner,
+  Button,
+  EmptyState,
+  FilterBar,
+  FilterField,
+  Input,
+  PageHeader,
+  Pagination,
+  Select,
+  Spinner,
+  Table,
+  TableHead,
+} from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import type { UserView } from '@/lib/types';
@@ -57,7 +71,8 @@ export default function UsersPage() {
   const adminLevel = me.data?.modules.find((module) => module.key === 'admin')?.level ?? 'none';
   const canCreate = adminLevel === 'edit' || adminLevel === 'full';
   const departmentNames = useMemo(
-    () => new Map((departments.data?.departments ?? []).map((department) => [department.id, department.name])),
+    () =>
+      new Map((departments.data?.departments ?? []).map((department) => [department.id, department.name])),
     [departments.data],
   );
 
@@ -80,7 +95,7 @@ export default function UsersPage() {
         cell: ({ row }) => (
           <div>
             <p className="font-medium">{row.original.fullName}</p>
-            <p className="font-mono text-xs text-slate-500">{row.original.login}</p>
+            <p className="font-mono text-xs text-muted-foreground">{row.original.login}</p>
           </div>
         ),
       },
@@ -89,7 +104,7 @@ export default function UsersPage() {
         header: 'Роли',
         cell: ({ row }) =>
           row.original.roles.length === 0 ? (
-            <span className="text-xs text-slate-400">нет</span>
+            <span className="text-xs text-faint">нет</span>
           ) : (
             <div className="flex flex-wrap gap-1">
               {row.original.roles.map((role) => (
@@ -107,14 +122,16 @@ export default function UsersPage() {
           row.original.allDepartments ? (
             <Badge tone="green">все</Badge>
           ) : row.original.departmentIds.length === 0 ? (
-            <span className="text-xs text-slate-400">нет</span>
+            <span className="text-xs text-faint">нет</span>
           ) : (
             <div className="flex flex-wrap gap-1">
               {row.original.departmentIds.slice(0, 3).map((id) => (
                 <Badge key={id}>{departmentNames.get(id) ?? '—'}</Badge>
               ))}
               {row.original.departmentIds.length > 3 ? (
-                <span className="text-xs text-slate-500">+{row.original.departmentIds.length - 3}</span>
+                <span className="text-xs text-muted-foreground">
+                  +{row.original.departmentIds.length - 3}
+                </span>
               ) : null}
             </div>
           ),
@@ -135,7 +152,7 @@ export default function UsersPage() {
         id: 'lastLogin',
         header: 'Последний вход',
         cell: ({ row }) => (
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-muted-foreground">
             {row.original.lastLoginAt ? formatDateTime(row.original.lastLoginAt) : 'ни разу'}
           </span>
         ),
@@ -171,11 +188,7 @@ export default function UsersPage() {
               >
                 Пароль
               </Button>
-              <Button
-                variant="ghost"
-                className="px-2 py-1 text-xs"
-                onClick={() => setSessionsTarget(user)}
-              >
+              <Button variant="ghost" className="px-2 py-1 text-xs" onClick={() => setSessionsTarget(user)}>
                 Сессии
               </Button>
               <Button
@@ -210,13 +223,17 @@ export default function UsersPage() {
         title="Пользователи"
         description="Учётные записи, роли, подразделения и сессии."
         actions={
-          <Button disabled={!canCreate} title={canCreate ? undefined : 'Недостаточно прав'} onClick={() => setFormTarget('new')}>
+          <Button
+            disabled={!canCreate}
+            title={canCreate ? undefined : 'Недостаточно прав'}
+            onClick={() => setFormTarget('new')}
+          >
             Добавить пользователя
           </Button>
         }
       />
 
-      <div className="mb-3 flex flex-wrap items-end gap-2 rounded-lg border border-slate-200 bg-white p-3">
+      <FilterBar>
         <form
           className="flex items-end gap-2"
           onSubmit={(event) => {
@@ -224,10 +241,7 @@ export default function UsersPage() {
             setFilters((current) => ({ ...current, search: searchInput.trim(), page: 1 }));
           }}
         >
-          <div>
-            <label htmlFor="user-search" className="mb-1 block text-xs text-slate-500">
-              Поиск
-            </label>
+          <FilterField label="Поиск" htmlFor="user-search">
             <Input
               id="user-search"
               placeholder="Логин или ФИО"
@@ -235,21 +249,22 @@ export default function UsersPage() {
               onChange={(event) => setSearchInput(event.target.value)}
               className="w-56"
             />
-          </div>
+          </FilterField>
           <Button type="submit" variant="secondary" className="py-2">
             Найти
           </Button>
         </form>
 
-        <div>
-          <label htmlFor="filter-active" className="mb-1 block text-xs text-slate-500">
-            Активность
-          </label>
+        <FilterField label="Активность" htmlFor="filter-active">
           <Select
             id="filter-active"
             value={filters.isActive}
             onChange={(event) =>
-              setFilters((current) => ({ ...current, isActive: event.target.value as Filters['isActive'], page: 1 }))
+              setFilters((current) => ({
+                ...current,
+                isActive: event.target.value as Filters['isActive'],
+                page: 1,
+              }))
             }
             className="w-36"
           >
@@ -257,16 +272,15 @@ export default function UsersPage() {
             <option value="true">Активные</option>
             <option value="false">Выключенные</option>
           </Select>
-        </div>
+        </FilterField>
 
-        <div>
-          <label htmlFor="filter-role" className="mb-1 block text-xs text-slate-500">
-            Роль
-          </label>
+        <FilterField label="Роль" htmlFor="filter-role">
           <Select
             id="filter-role"
             value={filters.roleId}
-            onChange={(event) => setFilters((current) => ({ ...current, roleId: event.target.value, page: 1 }))}
+            onChange={(event) =>
+              setFilters((current) => ({ ...current, roleId: event.target.value, page: 1 }))
+            }
             className="w-48"
           >
             <option value="">Все роли</option>
@@ -276,12 +290,9 @@ export default function UsersPage() {
               </option>
             ))}
           </Select>
-        </div>
+        </FilterField>
 
-        <div>
-          <label htmlFor="filter-department" className="mb-1 block text-xs text-slate-500">
-            Подразделение
-          </label>
+        <FilterField label="Подразделение" htmlFor="filter-department">
           <Select
             id="filter-department"
             value={filters.departmentId}
@@ -297,7 +308,7 @@ export default function UsersPage() {
               </option>
             ))}
           </Select>
-        </div>
+        </FilterField>
 
         <Button
           variant="ghost"
@@ -308,69 +319,58 @@ export default function UsersPage() {
         >
           Сбросить
         </Button>
-      </div>
+      </FilterBar>
 
       {users.isLoading ? <Spinner /> : null}
       {users.error ? (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">
+        <Banner tone="danger">
           {users.error instanceof Error ? users.error.message : 'Не удалось загрузить пользователей'}
-        </p>
+        </Banner>
       ) : null}
 
       {!users.isLoading && !users.error && (users.data?.users.length ?? 0) === 0 ? (
-        <EmptyState title="Пользователей не найдено" description="Измените фильтры или создайте пользователя." />
+        <EmptyState
+          title="Пользователей не найдено"
+          description="Измените фильтры или создайте пользователя."
+        />
       ) : null}
 
       {(users.data?.users.length ?? 0) > 0 ? (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full min-w-[960px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-              {table.getHeaderGroups().map((headerGroup) => (
-                <tr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <th key={header.id} className="px-3 py-2 font-medium">
-                      {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </thead>
-            <tbody>
-              {table.getRowModel().rows.map((row) => (
-                <tr key={row.id} className="border-t border-slate-100 align-top">
-                  {row.getVisibleCells().map((cell) => (
-                    <td key={cell.id} className="px-3 py-2">
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table minWidth="min-w-[960px]">
+          <TableHead>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <tr key={headerGroup.id}>
+                {headerGroup.headers.map((header) => (
+                  <th key={header.id} className="px-3 py-2 font-medium">
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </th>
+                ))}
+              </tr>
+            ))}
+          </TableHead>
+          <tbody>
+            {table.getRowModel().rows.map((row) => (
+              <tr key={row.id} className="border-t border-accent align-top">
+                {row.getVisibleCells().map((cell) => (
+                  <td key={cell.id} className="px-3 py-2">
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       ) : null}
 
-      <div className="mt-3 flex items-center justify-between text-sm text-slate-600">
-        <span>
-          Всего: {total} · страница {filters.page} из {pages}
-        </span>
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            disabled={filters.page <= 1}
-            onClick={() => setFilters((current) => ({ ...current, page: current.page - 1 }))}
-          >
-            Назад
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={filters.page >= pages}
-            onClick={() => setFilters((current) => ({ ...current, page: current.page + 1 }))}
-          >
-            Вперёд
-          </Button>
-        </div>
-      </div>
+      <Pagination
+        total={total}
+        page={filters.page}
+        pages={pages}
+        onPrev={() => setFilters((current) => ({ ...current, page: current.page - 1 }))}
+        onNext={() => setFilters((current) => ({ ...current, page: current.page + 1 }))}
+      />
 
       {formTarget ? (
         <UserFormModal
@@ -387,8 +387,12 @@ export default function UsersPage() {
       {temporaryPassword ? (
         <TemporaryPasswordModal password={temporaryPassword} onClose={() => setTemporaryPassword(null)} />
       ) : null}
-      {sessionsTarget ? <UserSessionsModal user={sessionsTarget} onClose={() => setSessionsTarget(null)} /> : null}
-      {activityTarget ? <UserActivityModal user={activityTarget} onClose={() => setActivityTarget(null)} /> : null}
+      {sessionsTarget ? (
+        <UserSessionsModal user={sessionsTarget} onClose={() => setSessionsTarget(null)} />
+      ) : null}
+      {activityTarget ? (
+        <UserActivityModal user={activityTarget} onClose={() => setActivityTarget(null)} />
+      ) : null}
     </div>
   );
 }

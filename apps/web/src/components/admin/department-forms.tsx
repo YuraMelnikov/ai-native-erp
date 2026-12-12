@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Modal } from '@/components/modal';
-import { Button, FieldError, Input, Label, Select } from '@/components/ui';
+import { Banner, Button, FieldError, Input, Label, Select } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import type { DepartmentView } from '@/lib/types';
 
@@ -36,7 +36,10 @@ export function CreateDepartmentModal({
 }) {
   const queryClient = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
-  const form = useForm<FormValues>({ resolver: zodResolver(formSchema), defaultValues: { name: '', externalId: '' } });
+  const form = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: { name: '', externalId: '' },
+  });
 
   const create = useMutation({
     mutationFn: api.departments.create,
@@ -86,11 +89,11 @@ export function CreateDepartmentModal({
     >
       <div className="space-y-4">
         {parentName ? (
-          <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-600">
+          <Banner tone="info">
             Родитель: <span className="font-medium">{parentName}</span>
-          </p>
+          </Banner>
         ) : (
-          <p className="rounded-md bg-slate-50 p-2 text-sm text-slate-600">Корневое подразделение</p>
+          <Banner tone="info">Корневое подразделение</Banner>
         )}
         <div>
           <Label htmlFor="department-name">Название</Label>
@@ -100,9 +103,9 @@ export function CreateDepartmentModal({
         <div>
           <Label htmlFor="department-external-id">Внешний идентификатор (необязательно)</Label>
           <Input id="department-external-id" {...form.register('externalId')} />
-          <p className="mt-1 text-xs text-slate-500">Для будущей синхронизации с 1С.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Для будущей синхронизации с 1С.</p>
         </div>
-        {serverError ? <p className="text-sm text-red-600">{serverError}</p> : null}
+        {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
       </div>
     </Modal>
   );
@@ -170,7 +173,7 @@ export function EditDepartmentModal({
           <Label htmlFor="edit-department-external-id">Внешний идентификатор</Label>
           <Input id="edit-department-external-id" {...form.register('externalId')} />
         </div>
-        {serverError ? <p className="text-sm text-red-600">{serverError}</p> : null}
+        {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
       </div>
     </Modal>
   );
@@ -233,8 +236,10 @@ export function MoveDepartmentModal({
             </option>
           ))}
         </Select>
-        <p className="text-xs text-slate-500">Себя и своих потомков в списке нет: перенос создал бы цикл.</p>
-        {serverError ? <p className="text-sm text-red-600">{serverError}</p> : null}
+        <p className="text-xs text-muted-foreground">
+          Себя и своих потомков в списке нет: перенос создал бы цикл.
+        </p>
+        {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
       </div>
     </Modal>
   );
@@ -286,12 +291,12 @@ export function ArchiveDepartmentModal({
         </>
       }
     >
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-foreground-soft">
         {archive
           ? `«${department.name}» будет скрыто из выбора. Архивировать можно только подразделение без пользователей и активных потомков.`
           : `«${department.name}» снова станет доступно для назначения.`}
       </p>
-      {serverError ? <p className="mt-2 text-sm text-red-600">{serverError}</p> : null}
+      {serverError ? <p className="mt-2 text-sm text-danger">{serverError}</p> : null}
     </Modal>
   );
 }

@@ -33,9 +33,9 @@ export function PermissionMatrix({
   const allowed = allowedLevels(actorLevel);
 
   return (
-    <div className="overflow-x-auto rounded-md border border-slate-200">
+    <div className="overflow-x-auto rounded-md border border-border">
       <table className="w-full min-w-[520px] text-sm">
-        <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+        <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">
           <tr>
             <th className="px-3 py-2 font-medium">Модуль</th>
             {ACCESS_LEVELS.map((level) => (
@@ -49,8 +49,8 @@ export function PermissionMatrix({
           {modules.map((module) => {
             const current = permissions[module.key] ?? 'none';
             return (
-              <tr key={module.key} className="border-t border-slate-100">
-                <td className="px-3 py-2 font-medium text-slate-700">{module.title}</td>
+              <tr key={module.key} className="border-t border-accent">
+                <td className="px-3 py-2 font-medium text-foreground-soft">{module.title}</td>
                 {ACCESS_LEVELS.map((level) => (
                   <td key={level} className="px-2 py-2 text-center">
                     <input
@@ -61,7 +61,7 @@ export function PermissionMatrix({
                       disabled={!allowed.includes(level)}
                       aria-label={`${module.title}: ${LEVEL_LABELS[level]}`}
                       onChange={() => onChange(module.key, level)}
-                      className="h-4 w-4 disabled:opacity-40"
+                      className="h-4 w-4 accent-primary disabled:opacity-40"
                     />
                   </td>
                 ))}
@@ -69,19 +69,24 @@ export function PermissionMatrix({
             );
           })}
           {unknown.map((permission) => (
-            <tr key={permission.moduleKey} className="border-t border-amber-200 bg-amber-50">
+            <tr key={permission.moduleKey} className="border-t border-warning-border bg-warning-surface">
               <td className="px-3 py-2">
                 <span className="font-mono text-xs">{permission.moduleKey}</span>
-                <span className="ml-2 rounded bg-amber-200 px-1 text-xs text-amber-900">неизвестный ключ</span>
+                <span className="ml-2 rounded bg-warning-border px-1 text-xs text-warning-emphasis">
+                  неизвестный ключ
+                </span>
               </td>
-              <td colSpan={ACCESS_LEVELS.length} className="px-3 py-2 text-xs text-amber-800">
-                Уровень {LEVEL_LABELS[permission.level]} не учитывается в правах и исчезнет при сохранении матрицы.
+              <td colSpan={ACCESS_LEVELS.length} className="px-3 py-2 text-xs text-warning-text">
+                Уровень {LEVEL_LABELS[permission.level]} не учитывается в правах и исчезнет при сохранении
+                матрицы.
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      {allowed.length === 1 ? <p className="px-3 py-2 text-xs text-slate-500">Недостаточно прав для изменения матрицы.</p> : null}
+      {allowed.length === 1 ? (
+        <p className="px-3 py-2 text-xs text-muted-foreground">Недостаточно прав для изменения матрицы.</p>
+      ) : null}
     </div>
   );
 }

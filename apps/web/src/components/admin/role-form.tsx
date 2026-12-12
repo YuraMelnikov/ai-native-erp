@@ -9,7 +9,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { PermissionMatrix } from '@/components/admin/permission-matrix';
 import { Modal } from '@/components/modal';
-import { Button, FieldError, Input, Label, Textarea } from '@/components/ui';
+import { Button, Checkbox, FieldError, Input, Label, Textarea } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import type { ModuleDefinition, RolePermissionView, RoleView } from '@/lib/types';
 
@@ -67,7 +67,8 @@ export function RoleFormModal({
           permissions: payloadPermissions,
           isActive,
         });
-        if (!parsed.success) throw new ApiError(400, 'validation', parsed.error.issues[0]?.message ?? 'Проверьте поля');
+        if (!parsed.success)
+          throw new ApiError(400, 'validation', parsed.error.issues[0]?.message ?? 'Проверьте поля');
         return api.roles.update(role.id, parsed.data);
       }
 
@@ -77,7 +78,8 @@ export function RoleFormModal({
         permissions: payloadPermissions,
         isActive: true,
       });
-      if (!parsed.success) throw new ApiError(400, 'validation', parsed.error.issues[0]?.message ?? 'Проверьте поля');
+      if (!parsed.success)
+        throw new ApiError(400, 'validation', parsed.error.issues[0]?.message ?? 'Проверьте поля');
       return api.roles.create(parsed.data);
     },
     onSuccess: () => {
@@ -103,7 +105,10 @@ export function RoleFormModal({
           <Button variant="secondary" onClick={onClose}>
             Отмена
           </Button>
-          <Button loading={mutation.isPending} onClick={form.handleSubmit((values) => mutation.mutate(values))}>
+          <Button
+            loading={mutation.isPending}
+            onClick={form.handleSubmit((values) => mutation.mutate(values))}
+          >
             Сохранить
           </Button>
         </>
@@ -121,18 +126,13 @@ export function RoleFormModal({
           <FieldError message={form.formState.errors.description?.message} />
         </div>
         {role ? (
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              className="h-4 w-4 rounded border-slate-300"
-              checked={isActive}
-              onChange={(event) => setIsActive(event.target.checked)}
-            />
+          <label className="flex items-center gap-2 text-sm text-foreground-soft">
+            <Checkbox checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
             Роль активна
           </label>
         ) : null}
         <div>
-          <p className="mb-2 text-sm font-medium text-slate-700">Права по модулям</p>
+          <p className="mb-2 text-sm font-medium text-foreground-soft">Права по модулям</p>
           <PermissionMatrix
             modules={modules}
             permissions={permissions}
@@ -141,7 +141,7 @@ export function RoleFormModal({
             onChange={(moduleKey, level) => setPermissions((current) => ({ ...current, [moduleKey]: level }))}
           />
         </div>
-        {serverError ? <p className="text-sm text-red-600">{serverError}</p> : null}
+        {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
       </div>
     </Modal>
   );
