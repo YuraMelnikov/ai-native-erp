@@ -9,7 +9,7 @@ import { Badge, Banner, Button, Card, EmptyState, Loading, PageHeader } from '@/
 import { levelsOf } from '@/lib/access';
 import { api } from '@/lib/api';
 import type { DepartmentView } from '@/lib/types';
-import { useMe } from '@/lib/use-me';
+import { useMe } from '@/hooks/use-me';
 
 interface CreateTarget {
   parentId: string | null;

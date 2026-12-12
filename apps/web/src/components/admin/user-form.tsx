@@ -30,7 +30,7 @@ import { blockHints, hintId, permitState } from '@/lib/field-access';
 import { allMessages, useServerErrors } from '@/lib/form-errors';
 import type { DepartmentView, RoleView, UserView } from '@/lib/types';
 import { blockedRoleAssignments } from '@/lib/user-role-options';
-import { useMe } from '@/lib/use-me';
+import { useMe } from '@/hooks/use-me';
 
 const textSchema = z.object({
   login: z.string().trim().toLowerCase().min(3, 'Не короче 3 символов').max(50),

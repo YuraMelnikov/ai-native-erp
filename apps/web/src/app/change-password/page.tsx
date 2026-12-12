@@ -12,8 +12,8 @@ import { Alert, Button, Card, FieldError, Input, Label, Loading } from '@/compon
 import { api, ApiError } from '@/lib/api';
 import { splitApiIssues } from '@/lib/form-errors';
 import type { MeResponse } from '@/lib/types';
-import { useLogout } from '@/lib/use-logout';
-import { useRequireMe } from '@/lib/use-require-me';
+import { useLogout } from '@/hooks/use-logout';
+import { useRequireMe } from '@/hooks/use-require-me';
 
 const changePasswordSchema = z
   .object({

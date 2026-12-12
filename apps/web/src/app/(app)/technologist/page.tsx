@@ -1,7 +1,7 @@
 'use client';
 
 import { Alert, EmptyState } from '@/components/ui';
-import { useMe } from '@/lib/use-me';
+import { useMe } from '@/hooks/use-me';
 
 /** Пустой модуль «Технолог»: права выдаются через матрицу ролей, раздел наполнят позже. */
 export default function TechnologistPage() {

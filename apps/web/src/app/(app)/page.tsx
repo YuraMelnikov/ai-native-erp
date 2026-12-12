@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Card, EmptyState } from '@/components/ui';
 import { moduleNav } from '@/lib/menu';
-import { useMe } from '@/lib/use-me';
+import { useMe } from '@/hooks/use-me';
 
 /** Главная: приветствие и карточки модулей, к которым выдан доступ. */
 export default function HomePage() {

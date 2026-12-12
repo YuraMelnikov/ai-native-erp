@@ -5,7 +5,7 @@ import { createSession } from '../../auth/sessions.js';
 import { setSessionCookie } from '../../auth/plugin.js';
 import { isLoginLocked, recordLoginAttempt, type IpRateLimiter } from '../../auth/lockout.js';
 import { sendError, validationIssues } from '../../errors.js';
-import { modulesView, userView } from './present.js';
+import { modulesView, userView } from './view.js';
 
 export interface LoginRoutesOptions {
   readonly ipLimiter: IpRateLimiter;

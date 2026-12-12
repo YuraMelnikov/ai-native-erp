@@ -26,7 +26,7 @@ import {
 import { levelsOf } from '@/lib/access';
 import { api, ApiError } from '@/lib/api';
 import type { UserView } from '@/lib/types';
-import { useMe } from '@/lib/use-me';
+import { useMe } from '@/hooks/use-me';
 import { INITIAL_FILTERS, UsersFilterBar, type Filters } from './user-filters';
 import { userColumns } from './user-columns';
 

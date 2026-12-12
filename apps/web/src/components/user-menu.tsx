@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { MeResponse } from '@/lib/types';
-import { useLogout } from '@/lib/use-logout';
+import { useLogout } from '@/hooks/use-logout';
 
 // Пункты меню — ссылка и кнопка — выглядят одинаково.
 const ITEM_CLASS =

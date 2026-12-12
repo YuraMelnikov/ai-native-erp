@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { contentSecurityPolicy } from '../security-headers';
+import { contentSecurityPolicy } from './lib/security-headers';
 
 /**
  * CSP с nonce на каждый запрос. Next берёт nonce из этого же заголовка в request-заголовках

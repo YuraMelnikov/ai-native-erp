@@ -20,7 +20,7 @@ import {
 import { levelsOf } from '@/lib/access';
 import { api } from '@/lib/api';
 import { dayEndIso, dayStartIso } from '@/lib/audit-view';
-import { useMe } from '@/lib/use-me';
+import { useMe } from '@/hooks/use-me';
 
 const PAGE_SIZE = 50;
 

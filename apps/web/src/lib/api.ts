@@ -1,4 +1,14 @@
-import type { AccessLevel } from '@erp/shared';
+import type {
+  changePasswordSchema,
+  departmentCreateSchema,
+  departmentUpdateSchema,
+  loginSchema,
+  roleCreateSchema,
+  roleUpdateSchema,
+  userCreateSchema,
+  userUpdateSchema,
+} from '@erp/shared';
+import type { z } from 'zod';
 import type {
   ApiIssue,
   AuditResponse,
@@ -30,44 +40,16 @@ export class ApiError extends Error {
   }
 }
 
-export interface LoginPayload {
-  login: string;
-  password: string;
-  remember?: boolean;
-}
+export type LoginPayload = z.infer<typeof loginSchema>;
+export type ChangePasswordPayload = z.infer<typeof changePasswordSchema>;
+export type DepartmentCreatePayload = z.infer<typeof departmentCreateSchema>;
+export type DepartmentUpdatePayload = z.infer<typeof departmentUpdateSchema>;
+export type RoleCreatePayload = z.infer<typeof roleCreateSchema>;
+export type RoleUpdatePayload = z.infer<typeof roleUpdateSchema>;
+export type UserCreatePayload = z.infer<typeof userCreateSchema>;
+export type UserUpdatePayload = z.infer<typeof userUpdateSchema>;
 
-export interface ChangePasswordPayload {
-  currentPassword: string;
-  newPassword: string;
-}
-
-export interface DepartmentCreatePayload {
-  name: string;
-  parentId?: string | null;
-  externalId?: string | null;
-}
-
-export interface DepartmentUpdatePayload {
-  name?: string;
-  parentId?: string | null;
-  externalId?: string | null;
-  archived?: boolean;
-}
-
-export interface RoleCreatePayload {
-  name: string;
-  description?: string | null;
-  permissions: Record<string, AccessLevel>;
-  isActive?: boolean;
-}
-
-export interface RoleUpdatePayload {
-  name?: string;
-  description?: string | null;
-  permissions?: Record<string, AccessLevel>;
-  isActive?: boolean;
-}
-
+/** Клиентский фильтр списка; серверный парсер URL — `userListQuerySchema`. */
 export interface UserListQuery {
   search?: string;
   isActive?: boolean;
@@ -77,24 +59,7 @@ export interface UserListQuery {
   pageSize?: number;
 }
 
-export interface UserCreatePayload {
-  login: string;
-  fullName: string;
-  roleIds: string[];
-  departmentIds: string[];
-  allDepartments: boolean;
-  externalId?: string | null;
-}
-
-export interface UserUpdatePayload {
-  fullName?: string;
-  roleIds?: string[];
-  departmentIds?: string[];
-  allDepartments?: boolean;
-  isActive?: boolean;
-  externalId?: string | null;
-}
-
+/** Клиентский фильтр журнала; серверный парсер — `auditQuerySchema`. */
 export interface AuditQuery {
   entity?: string;
   actorId?: string;

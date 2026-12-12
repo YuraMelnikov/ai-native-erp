@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { Alert } from '@/components/ui';
 import { cn } from '@/lib/format';
 import { adminNav } from '@/lib/menu';
-import { useMe } from '@/lib/use-me';
+import { useMe } from '@/hooks/use-me';
 
 /** Раздел администрирования: вкладки по подстраницам вместо подпунктов в общем меню. */
 export default function AdminLayout({ children }: { children: ReactNode }) {

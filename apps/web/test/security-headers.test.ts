@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentSecurityPolicy, securityHeaders } from '../security-headers.js';
+import { contentSecurityPolicy, securityHeaders } from '../src/lib/security-headers.js';
 
 function scriptDirective(csp: string): string {
   return csp.split(';').find((part) => part.trim().startsWith('script-src')) ?? '';

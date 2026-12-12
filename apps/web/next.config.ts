@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type { NextConfig } from 'next';
-import { securityHeaders } from './security-headers';
+import { securityHeaders } from './src/lib/security-headers';
 
 const nextConfig: NextConfig = {
   // standalone — минимальный образ для Docker; корень трассировки — монорепо, иначе не попадёт @erp/shared.

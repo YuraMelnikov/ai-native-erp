@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { Shell } from '@/components/shell';
 import { Loading } from '@/components/ui';
-import { useRequireMe } from '@/lib/use-require-me';
+import { useRequireMe } from '@/hooks/use-require-me';
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   const me = useRequireMe();

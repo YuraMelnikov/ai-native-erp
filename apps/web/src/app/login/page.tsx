@@ -11,7 +11,7 @@ import { Alert, Button, Card, Checkbox, FieldError, Input, Label, Loading } from
 import { api, ApiError } from '@/lib/api';
 import { splitApiIssues } from '@/lib/form-errors';
 import type { MeResponse } from '@/lib/types';
-import { useMe } from '@/lib/use-me';
+import { useMe } from '@/hooks/use-me';
 
 type LoginValues = z.infer<typeof loginSchema>;
 

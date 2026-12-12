@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { sendError } from '../../errors.js';
-import { modulesView, userView } from './present.js';
+import { modulesView, userView } from './view.js';
 
 export const meRoutes: FastifyPluginAsync = async (app) => {
   app.get('/me', async (request, reply) => {

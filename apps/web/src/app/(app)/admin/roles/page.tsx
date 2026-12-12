@@ -11,7 +11,7 @@ import { levelsOf } from '@/lib/access';
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import type { RolePermissionView, RoleView } from '@/lib/types';
-import { useMe } from '@/lib/use-me';
+import { useMe } from '@/hooks/use-me';
 
 function PermissionsSummary({ permissions }: { permissions: RolePermissionView[] }) {
   if (permissions.length === 0) return <span className="text-xs text-faint">Нет прав</span>;

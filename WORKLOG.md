@@ -5,6 +5,25 @@
 
 ---
 
+## 2026-12-12 — Структура: чистка замечаний код-ревью
+
+- `apps/api`: `routes/auth/present.ts` → `routes/auth/view.ts` — файл не регистрировал маршруты и
+  путался с `services/users-view.ts`; имя приведено к конвенции `*-view`. Импорты в `me.ts`/`login.ts`
+  обновлены.
+- `apps/web`: хуки `use-me`/`use-logout`/`use-require-me` вынесены из `lib/` в `src/hooks/` — утилиты
+  и хуки разделены; импорты обновлены во всех потребителях.
+- `apps/web`: `components/ui.tsx` (290 строк, ~20 примитивов) разложен на
+  `components/ui/{button,field,feedback,table,layout,badge}.tsx` + barrel `index.ts`; импорты
+  `@/components/ui` у потребителей не менялись.
+- `apps/web`: `security-headers.ts` перенесён в `src/lib/` (рядом с `proxy.ts`); обновлены
+  `next.config.ts`, `src/proxy.ts`, `test/security-headers.test.ts`.
+- `apps/web/lib/api.ts`: ручные payload-интерфейсы заменены на `z.infer` из `@erp/shared` — один
+  источник правды для входных типов. `UserListQuery`/`AuditQuery` оставлены клиентскими: там иной
+  формат (boolean/числа против строк URL), схема сервера к ним не подходит.
+- Проверено: `pnpm check` (typecheck + lint + тесты) и `pnpm check:db` (104/104, skipped 0) зелёные;
+  `pnpm --filter @erp/web build` собирается. Для гейта в Docker создана отдельная БД `erp_test`
+  (рабочая `erp` не тронута).
+
 ## 2026-12-12 — Пустой модуль «Технолог»
 
 - Добавлен отдельный пустой модуль ERP `technologist` («Технолог»): одна запись в реестре
