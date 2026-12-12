@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-12 — `dev.sh`: запуск для личного тестирования одной командой
+
+- Добавлен `dev.sh`: создаёт `.env` (генерирует пароль БД, если файла нет) → `pnpm install`
+  при отсутствии `node_modules` → PostgreSQL (Docker, если порт закрыт, а демон выключен —
+  пытается `sudo systemctl start docker`) → `prisma generate`/`deploy` →
+  `admin:bootstrap --login admin` (идемпотентно) → запуск API (:3001) и web (:3000) с
+  `API_PROXY_URL`.
+- Ctrl+C останавливает оба сервера; порты проверяются заранее, логи — `/tmp/erp-{api,web}.log`.
+- Файлы: `dev.sh`. В git не закоммичено (ждёт решения).
+- Проверено: `bash -n`; генерация `.env` (пароль совпадает в `POSTGRES_PASSWORD` и `DATABASE_URL`);
+  детект портов; разбор `DATABASE_URL`. Полный прогон не выполнен: в этой среде не запущены
+  Docker-демон и PostgreSQL.
+
+---
+
 ## 2026-12-12 — Единый стиль web: дизайн-токены и общие примитивы
 
 - В `apps/web/src/app/globals.css` добавлен блок `@theme` с семантическими токенами:
