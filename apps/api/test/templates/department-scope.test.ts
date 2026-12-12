@@ -1,5 +1,6 @@
-// Шаблон теста видимости по подразделениям (ТЗ §6). Копируется в каждый модуль
-// с данными по подразделениям: чужое не видно ни списком, ни по id, и это 404.
+// Шаблон теста видимости по подразделениям (ТЗ §6, AGENTS.md §4.4). Копируется в каждый
+// data-модуль с полем departmentId: чужое не видно ни списком, ни по id, и это 404.
+// Если модуль забыл scopeWhere хотя бы в одном чтении, этот тест в его файле станет красным.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../src/app.js';

@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-12 — T08: контракт видимости `scopeWhere`
+
+- Зафиксирован контракт для будущих data-модулей: `scopeWhere(user)` в каждом чтении (список,
+  счётчик, карточка), карточка — `findFirst` + 404, не `findUnique` в обход scope; в тест модуля
+  копируется `apps/api/test/templates/department-scope.test.ts` (F10).
+- Выбрал минимум, разрешённый планом, а не Prisma-extension: data-модулей с `departmentId` пока
+  нет, а автоматическая инъекция scope поменяла бы семантику админских списков (admin-модуль
+  намеренно видит всех). Контракт продублирован в AGENTS §4.4, §5.5 (чек-лист ревью) и §11.
+- Файлы: `apps/api/src/access/scope-where.ts`, `apps/api/test/templates/department-scope.test.ts`,
+  `AGENTS.md`, `WORKLOG.md`.
+- Проверено: `pnpm check` exit 0; `pnpm check:db` — 97 passed, skipped 0 (шаблонный тест видимости
+  входит в набор).
+- Не сделано: T09–T14. Первый реальный data-модуль обязан прийти вместе с тестом из шаблона.
+
+---
+
 ## 2026-12-12 — T07: CSP без `script-src 'unsafe-inline'`
 
 - CSP со скриптами переехала из статического `next.config` в `apps/web/src/proxy.ts`: на каждый
