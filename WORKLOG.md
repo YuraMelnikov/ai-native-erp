@@ -5,6 +5,28 @@
 
 ---
 
+## 2026-12-12 — T02: гонка guard последнего админа
+
+- `guardTransaction` (`services/guard-state.ts`): проверка и запись guard'а в транзакции
+  `SERIALIZABLE`. Read Committed инвариант не держал: два параллельных «снять последнего админа»
+  читали одно состояние и оба проходили. PostgreSQL обрывает одного (`P2034` или сырой
+  `TransactionWriteConflict` от драйвера), повтор читает свежее состояние, и guard отдаёт 409
+  `admin_guard`; после 3 попыток — 409 `conflict`.
+- `updateUser` и `updateRole` переведены на `guardTransaction`; создание пользователя/роли не
+  трогал — оно инвариант не нарушает.
+- Тест `apps/api/test/routes/admin-guard-race.test.ts`: внешняя транзакция держит `FOR UPDATE` на
+  целевых строках, оба HTTP-запроса гарантированно проходят guard и встают на UPDATE; после
+  снятия блокировок ровно один 200, второй 409 `admin_guard`, в БД один активный админ / одна
+  активная роль. На старом коде (`db.$transaction`) тест падает: `[200, 200]`.
+- Ветка `fix/techdebt-t02-admin-guard-race` стоит поверх T01 (stacked), иначе на ветке от `main`
+  нет `check:db` для доказательства «готово»; в `main` не мержил.
+- Файлы: `apps/api/src/services/{guard-state.ts,users.ts,roles.ts}`, `apps/api/test/routes/admin-guard-race.test.ts`, `WORKLOG.md`.
+- Проверено: `pnpm check` зелёный; `pnpm check:db` — **93 passed, skipped 0**; серия из 10 гонок
+  дала ровно один 200 + один 409, без 500.
+- Не сделано: P2-задачи (T03–T14) — отдельные ветки по плану.
+
+---
+
 ## 2026-12-12 — T01: обязательный DB-гейт `check:db`
 
 - Добавлен `check:db`: `apps/api/scripts/check-db.ts` требует `TEST_DATABASE_URL` с базой `*_test`,

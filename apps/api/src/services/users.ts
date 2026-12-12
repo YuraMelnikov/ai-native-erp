@@ -16,7 +16,7 @@ import { audit } from '../audit.js';
 import type { Db } from '../db.js';
 import { AppError } from '../errors.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { loadGuardState } from './guard-state.js';
+import { guardTransaction, loadGuardState } from './guard-state.js';
 import { forbiddenChange } from './user-errors.js';
 
 type CreateInput = z.infer<typeof userCreateSchema>;
@@ -240,7 +240,7 @@ export async function updateUser(
   input: UpdateInput,
 ): Promise<UserView> {
   try {
-    const updated = await db.$transaction(async (tx) => {
+    const updated = await guardTransaction(db, async (tx) => {
       const before = await tx.user.findUnique({ where: { id }, include: userInclude });
       if (!before) throw new AppError(404, 'not_found', 'Пользователь не найден');
 

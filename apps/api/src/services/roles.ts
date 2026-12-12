@@ -16,7 +16,7 @@ import { audit } from '../audit.js';
 import type { Db } from '../db.js';
 import { AppError } from '../errors.js';
 import { Prisma, type Role, type RolePermission } from '../generated/prisma/client.js';
-import { loadGuardState } from './guard-state.js';
+import { guardTransaction, loadGuardState } from './guard-state.js';
 
 type CreateInput = z.infer<typeof roleCreateSchema>;
 type UpdateInput = z.infer<typeof roleUpdateSchema>;
@@ -152,7 +152,7 @@ export async function updateRole(
   input: UpdateInput,
 ): Promise<RoleView> {
   try {
-    return await db.$transaction(async (tx) => {
+    return await guardTransaction(db, async (tx) => {
       const role = await tx.role.findUnique({ where: { id }, include: { permissions: true } });
       if (!role) throw new AppError(404, 'not_found', 'Роль не найдена');
 
