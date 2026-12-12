@@ -100,6 +100,10 @@ describe.skipIf(!TEST_DATABASE_URL)('/api/auth: me, logout, change-password', ()
 
     expect((await loginRequest(app, { login: 'ivan', password: TEST_PASSWORD })).statusCode).toBe(401);
     expect((await loginRequest(app, { login: 'ivan', password: 'NewStrong12!' })).statusCode).toBe(200);
+
+    const event = await db.auditEvent.findFirstOrThrow({ where: { action: 'change_password' } });
+    expect(event.actorId).toBe(userId);
+    expect(event.entityId).toBe(userId);
   });
 
   it('проверяет текущий пароль, отличие нового и политику', async () => {

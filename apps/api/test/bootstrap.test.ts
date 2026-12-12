@@ -107,6 +107,7 @@ describe.skipIf(!TEST_DATABASE_URL)('bootstrap первого администр
     });
     const untouched = await db.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(untouched.passwordHash).toBe(user.passwordHash);
+    expect(await db.user.findUnique({ where: { login: 'system' } })).toBeNull();
 
     const result = await resetPasswordByLogin(db, { login: 'root', apply: true });
     expect(result.status).toBe('reset');
@@ -120,6 +121,12 @@ describe.skipIf(!TEST_DATABASE_URL)('bootstrap первого администр
     expect(updated.passwordHash).not.toBe(user.passwordHash);
     expect(await verifyPassword(updated.passwordHash, result.temporaryPassword)).toBe(true);
     expect(await verifyPassword(updated.passwordHash, 'старый-пароль')).toBe(false);
+
+    const event = await db.auditEvent.findFirstOrThrow({ where: { action: 'reset_password' } });
+    expect(event.entityId).toBe(user.id);
+    const actor = await db.user.findUniqueOrThrow({ where: { id: event.actorId } });
+    expect(actor.login).toBe('system');
+    expect(actor.isActive).toBe(false);
   });
 
   it('не сбрасывает пароль неизвестного логина', async () => {

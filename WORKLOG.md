@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-12 — T06: аудит смены пароля
+
+- Веб-смена своего пароля пишется в журнал как `change_password` (актор — сам пользователь,
+  в той же транзакции с обновлением хеша и отзывом других сессий) — F07.
+- CLI-сброс (`resetPasswordByLogin --apply`) пишет `reset_password` с актором `system`: служебный
+  неактивный пользователь создаётся лениво один раз, чтобы строка журнала не врала «сделал админ».
+  Dry-run актора не создаёт.
+- В реестр `AUDIT_ACTIONS` добавлено `change_password` с подписью «Смена пароля» (фильтр и UI).
+- Файлы: `packages/shared/src/schemas/audit.ts`, `apps/api/src/routes/auth/change-password.ts`,
+  `apps/api/src/bootstrap.ts`, `apps/api/test/{routes/auth-session.test.ts,bootstrap.test.ts}`,
+  `WORKLOG.md`.
+- Проверено: `pnpm check` exit 0; `pnpm check:db` — 97 passed, skipped 0.
+- Не сделано: T07–T14. Служебный `system` виден в админском списке пользователей как неактивный.
+
+---
+
 ## 2026-12-12 — T05: надёжная классификация P2002
 
 - Общие `classifyUserUniqueConflict`/`classifyRoleUniqueConflict` (`services/unique-violation.ts`):

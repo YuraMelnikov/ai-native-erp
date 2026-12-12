@@ -11,13 +11,14 @@ export const AUDIT_ENTITY_TITLES: Record<AuditEntity, string> = {
   department: 'Подразделение',
 };
 
-export const AUDIT_ACTIONS = ['create', 'update', 'reset_password', 'revoke_sessions'] as const;
+export const AUDIT_ACTIONS = ['create', 'update', 'reset_password', 'change_password', 'revoke_sessions'] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 export const AUDIT_ACTION_TITLES: Record<AuditAction, string> = {
   create: 'Создание',
   update: 'Изменение',
   reset_password: 'Сброс пароля',
+  change_password: 'Смена пароля',
   revoke_sessions: 'Завершение сессий',
 };
 

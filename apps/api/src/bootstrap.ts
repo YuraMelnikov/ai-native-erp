@@ -1,8 +1,10 @@
 import type { Db } from './db.js';
+import { audit } from './audit.js';
 import { generateTempPassword, hashPassword } from './auth/password.js';
-import { revokeAllForUser } from './auth/sessions.js';
 
 export const BOOTSTRAP_ROLE_NAME = 'Администратор';
+/** Служебный актор для CLI-действий: строка в журнале не должна врать «это сделал админ». */
+export const SYSTEM_ACTOR_LOGIN = 'system';
 
 export interface BootstrapOptions {
   readonly login: string;
@@ -158,11 +160,22 @@ export async function resetPasswordByLogin(
 
   const temporaryPassword = generateTempPassword();
   const passwordHash = await hashPassword(temporaryPassword);
-  await db.user.update({
-    where: { id: user.id },
-    data: { passwordHash, mustChangePassword: true },
+  const actorId = await ensureSystemActor(db);
+  const revokedSessions = await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: user.id },
+      data: { passwordHash, mustChangePassword: true },
+    });
+    const revoked = await tx.session.deleteMany({ where: { userId: user.id } });
+    await audit(tx, {
+      actorId,
+      action: 'reset_password',
+      entity: 'user',
+      entityId: user.id,
+      after: { sessionsRevoked: revoked.count },
+    });
+    return revoked.count;
   });
-  const revokedSessions = await revokeAllForUser(db, user.id);
 
   return {
     status: 'reset',
@@ -172,4 +185,28 @@ export async function resetPasswordByLogin(
     revokedSessions,
     temporaryPassword,
   };
+}
+
+/** Создаёт (один раз) неактивного актора `system`, чтобы CLI-сброс попал в журнал. */
+async function ensureSystemActor(db: Db): Promise<string> {
+  const existing = await db.user.findUnique({ where: { login: SYSTEM_ACTOR_LOGIN }, select: { id: true } });
+  if (existing) return existing.id;
+
+  try {
+    const actor = await db.user.create({
+      data: {
+        login: SYSTEM_ACTOR_LOGIN,
+        fullName: 'Система',
+        passwordHash: await hashPassword(generateTempPassword()),
+        isActive: false,
+        mustChangePassword: false,
+      },
+      select: { id: true },
+    });
+    return actor.id;
+  } catch (error) {
+    const raced = await db.user.findUnique({ where: { login: SYSTEM_ACTOR_LOGIN }, select: { id: true } });
+    if (raced) return raced.id;
+    throw error;
+  }
 }

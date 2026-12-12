@@ -1,7 +1,7 @@
 import { changePasswordSchema } from '@erp/shared';
 import type { FastifyPluginAsync } from 'fastify';
+import { audit } from '../../audit.js';
 import { hashPassword, verifyPassword } from '../../auth/password.js';
-import { revokeAllForUser } from '../../auth/sessions.js';
 import { sendError, validationIssues } from '../../errors.js';
 
 export const changePasswordRoutes: FastifyPluginAsync = async (app) => {
@@ -28,11 +28,20 @@ export const changePasswordRoutes: FastifyPluginAsync = async (app) => {
       return sendError(reply, 400, 'password_same', 'Новый пароль должен отличаться от текущего');
     }
 
-    await app.db.user.update({
-      where: { id: user.id },
-      data: { passwordHash: await hashPassword(newPassword), mustChangePassword: false },
+    const passwordHash = await hashPassword(newPassword);
+    await app.db.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { passwordHash, mustChangePassword: false },
+      });
+      await tx.session.deleteMany({ where: { userId: user.id, id: { not: user.sessionId } } });
+      await audit(tx, {
+        actorId: user.id,
+        action: 'change_password',
+        entity: 'user',
+        entityId: user.id,
+      });
     });
-    await revokeAllForUser(app.db, user.id, user.sessionId);
 
     return reply.code(204).send();
   });
