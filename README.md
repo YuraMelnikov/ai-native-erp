@@ -35,6 +35,14 @@
 - `/compact` — сжать историю (когда контекст большой).
 - `/feedback <текст>` — отзыв о сессии.
 
+### Проверка проекта
+
+- `pnpm check` — typecheck, lint и тесты (без БД).
+- Тесты API с PostgreSQL: `TEST_DATABASE_URL=postgresql://user:pass@localhost:5432/erp_test pnpm --filter @erp/api test`.
+  База должна называться `*_test`; миграции применятся автоматически.
+- e2e: `E2E_DATABASE_URL=postgresql://user:pass@localhost:5432/erp_e2e pnpm exec playwright install chromium && pnpm e2e`.
+  Playwright сам поднимет API (:3101) и web (:3100); база — `*_e2e`.
+
 ## 4. Как я отчитываюсь
 
 - Не пишу «готово» без доказательств: тесты, вывод, скриншот.

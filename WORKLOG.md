@@ -5,6 +5,30 @@
 
 ---
 
+## 2026-12-12 — Модуль «Администрирование»: фундамент готов
+
+- Собраны Фазы 1–5: RBAC-реестр модулей и уровни, дерево подразделений и `scopeWhere`, argon2id,
+  серверные сессии в БД + CSRF, блокировка перебора, `requireAccess`, аудит в транзакции,
+  шаблонный тест видимости (чужое → 404).
+- API: `/auth/*`, `/admin/{users,roles,departments,modules,audit}`, `admin:bootstrap` (dry-run по умолчанию);
+  временные пароли, actions по правам, guard последнего администратора.
+- Web: вход, обязательная смена пароля, оболочка 48px с меню из `/auth/me`; экраны пользователей
+  (TanStack Table), ролей (матрица модули × уровни), подразделений (дерево), журнала. Действия
+  скрываются/блокируются по `actions`, ошибки сервера показываются текстом.
+- Проверено: `pnpm check`, `pnpm build`, 89 API-тестов с PostgreSQL (миграции + очистка),
+  `pnpm audit --prod` — уязвимостей нет; e2e Playwright 8 с (bootstrap → вход → смена пароля →
+  подразделение → роль → пользователь → скрытый модуль/403 → отзыв сессий → `/login`).
+  Скриншоты ПК/планшета: `test-results/screenshots/` (не коммитятся).
+- Безопасность: helmet `X-Frame-Options: DENY` и `frame-ancestors 'none'`, HSTS в production,
+  редактирование логов (cookie/authorization), IP-лимит входа 100/15 мин (офис за одним NAT).
+- Файлы: `packages/shared/src/{access,auth,departments,schemas}`, `apps/api/src/{auth,access,services,routes}`,
+  `apps/api/prisma`, `apps/api/scripts/admin-bootstrap.ts`, `apps/web/src`, `e2e/`, `playwright.config.ts`.
+- Не сделано: 2FA, синхронизация с 1С, сброс пароля по почте — отдельные задачи плана.
+  Docker-демон в среде разработки был недоступен; миграции и e2e проверены на временном PostgreSQL 19
+  (не в git), на стенде — `docker compose`.
+
+---
+
 ## 2026-12-12 — ТЗ: модуль «Администрирование» (фундамент)
 
 - Проанализированы спеки ai-erp (admin-rbac, ui-permissions, ui-shell) + README. Составлено ТЗ первого модуля:

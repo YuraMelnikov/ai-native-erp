@@ -22,3 +22,6 @@ test-results/
 # Логи и временное
 *.log
 .DS_Store
+
+# Служебный файл Next.js (agent upgrade), генерируется при next dev
+apps/web/AGENTS.md

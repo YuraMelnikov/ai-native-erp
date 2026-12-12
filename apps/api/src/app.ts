@@ -16,7 +16,17 @@ export interface BuildOptions {
 /** Собирает приложение без listen — тесты ходят в него через inject. */
 export function buildApp(config: AppConfig, options: BuildOptions): FastifyInstance {
   const app = Fastify({
-    logger: config.NODE_ENV === 'test' ? false : { level: config.LOG_LEVEL },
+    logger:
+      config.NODE_ENV === 'test'
+        ? false
+        : {
+            level: config.LOG_LEVEL,
+            // Секреты не должны попадать в логи даже при включённом логировании запросов.
+            redact: {
+              paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+              censor: '[redacted]',
+            },
+          },
     // Доверяем только прокси из локальных/docker-сетей (nginx), а не всем адресам из X-Forwarded-For.
     trustProxy: 'loopback, linklocal, uniquelocal',
   });
@@ -39,7 +49,11 @@ export function buildApp(config: AppConfig, options: BuildOptions): FastifyInsta
     return sendError(reply, 500, 'internal', 'Внутренняя ошибка сервера');
   });
 
-  app.register(helmet);
+  app.register(helmet, {
+    frameguard: { action: 'deny' },
+    contentSecurityPolicy: { directives: { frameAncestors: ["'none'"] } },
+    hsts: config.NODE_ENV === 'production' ? { maxAge: 31_536_000, includeSubDomains: true } : false,
+  });
   app.register(healthRoutes, { prefix: '/api' });
   app.register(authRoutes, { prefix: '/api/auth' });
   app.register(adminRoutes, { prefix: '/api/admin' });
