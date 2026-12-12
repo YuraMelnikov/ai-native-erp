@@ -15,8 +15,9 @@ import type { z } from 'zod';
 import { audit } from '../audit.js';
 import type { Db } from '../db.js';
 import { AppError } from '../errors.js';
-import { Prisma, type Role, type RolePermission } from '../generated/prisma/client.js';
+import type { Prisma, Role, RolePermission } from '../generated/prisma/client.js';
 import { guardTransaction, loadGuardState } from './guard-state.js';
+import { classifyRoleUniqueConflict } from './unique-violation.js';
 
 type CreateInput = z.infer<typeof roleCreateSchema>;
 type UpdateInput = z.infer<typeof roleUpdateSchema>;
@@ -39,12 +40,12 @@ export interface RoleView {
   readonly updatedAt: string;
 }
 
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
-}
-
 function roleNameConflict(error: unknown): never {
-  if (isUniqueViolation(error)) throw new AppError(409, 'role_name_taken', 'Роль с таким названием уже существует');
+  const conflict = classifyRoleUniqueConflict(error);
+  if (conflict === 'role_name_taken') {
+    throw new AppError(409, 'role_name_taken', 'Роль с таким названием уже существует');
+  }
+  if (conflict === 'conflict') throw new AppError(409, 'conflict', 'Запись с такими данными уже существует');
   throw error;
 }
 

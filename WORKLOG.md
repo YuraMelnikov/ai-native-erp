@@ -5,6 +5,21 @@
 
 ---
 
+## 2026-12-12 — T05: надёжная классификация P2002
+
+- Общие `classifyUserUniqueConflict`/`classifyRoleUniqueConflict` (`services/unique-violation.ts`):
+  матч по точному имени constraint (`users_login_key`, `users_externalId_key`, `roles_name_key`)
+  или `meta.target`, без подстроки сообщения. Неизвестный уникальный индекс даёт 409 `conflict`,
+  а не чужую причину — смена текста драйвера больше не путает login/externalId/role name (F05).
+- Роли больше не считают любой P2002 «имя занято»; тест на `roles_slug_key` и `user_roles_pkey`
+  даёт `conflict`.
+- Файлы: `apps/api/src/services/{unique-violation.ts,users.ts,roles.ts}`,
+  `apps/api/test/services/unique-violation.test.ts`, `WORKLOG.md`.
+- Проверено: `pnpm check` exit 0; `pnpm check:db` — 97 passed, skipped 0.
+- Не сделано: T06–T14.
+
+---
+
 ## 2026-12-12 — T04: скользящий срок сессии
 
 - `authPlugin` при touch (раз в 5 минут) теперь обновляет не только `sessions.expiresAt`, но и

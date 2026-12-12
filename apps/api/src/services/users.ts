@@ -15,8 +15,9 @@ import type { SessionUser } from '../auth/sessions.js';
 import { audit } from '../audit.js';
 import type { Db } from '../db.js';
 import { AppError } from '../errors.js';
-import { Prisma } from '../generated/prisma/client.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { guardTransaction, loadGuardState } from './guard-state.js';
+import { classifyUserUniqueConflict } from './unique-violation.js';
 import { forbiddenChange } from './user-errors.js';
 
 type CreateInput = z.infer<typeof userCreateSchema>;
@@ -115,21 +116,14 @@ function auditView(user: UserWithAccess): Record<string, unknown> {
 }
 
 function mapUniqueViolation(error: unknown): never {
-  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-    const meta = error.meta as
-      | { target?: unknown; driverAdapterError?: { cause?: { constraint?: { index?: string } } } }
-      | undefined;
-    const details = [
-      JSON.stringify(meta?.target ?? ''),
-      meta?.driverAdapterError?.cause?.constraint?.index ?? '',
-      error.message,
-    ].join(' ');
-    if (details.includes('login')) throw new AppError(409, 'login_taken', 'Пользователь с таким логином уже существует');
-    if (details.includes('externalId')) {
-      throw new AppError(409, 'external_id_taken', 'Пользователь с таким внешним идентификатором уже существует');
-    }
-    throw new AppError(409, 'conflict', 'Запись с такими данными уже существует');
+  const conflict = classifyUserUniqueConflict(error);
+  if (conflict === 'login_taken') {
+    throw new AppError(409, 'login_taken', 'Пользователь с таким логином уже существует');
   }
+  if (conflict === 'external_id_taken') {
+    throw new AppError(409, 'external_id_taken', 'Пользователь с таким внешним идентификатором уже существует');
+  }
+  if (conflict === 'conflict') throw new AppError(409, 'conflict', 'Запись с такими данными уже существует');
   throw error;
 }
 
