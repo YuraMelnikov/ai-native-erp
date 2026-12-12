@@ -1,9 +1,11 @@
 import helmet from '@fastify/helmet';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyError, type FastifyInstance } from 'fastify';
 import { csrfPlugin } from './auth/csrf.js';
 import { authPlugin } from './auth/plugin.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db.js';
+import { AppError, sendError } from './errors.js';
+import { adminRoutes } from './routes/admin/index.js';
 import { authRoutes } from './routes/auth/index.js';
 import { healthRoutes } from './routes/health.js';
 
@@ -25,9 +27,22 @@ export function buildApp(config: AppConfig, options: BuildOptions): FastifyInsta
   csrfPlugin(app);
   authPlugin(app, options.db);
 
+  app.setNotFoundHandler(async (_request, reply) => sendError(reply, 404, 'not_found', 'Маршрут не найден'));
+  app.setErrorHandler(async (error: FastifyError, request, reply) => {
+    if (error instanceof AppError) {
+      return sendError(reply, error.statusCode, error.code, error.message, error.issues);
+    }
+    if (error.statusCode !== undefined && error.statusCode < 500) {
+      return sendError(reply, error.statusCode, 'bad_request', error.message);
+    }
+    request.log.error({ err: error }, 'unhandled error');
+    return sendError(reply, 500, 'internal', 'Внутренняя ошибка сервера');
+  });
+
   app.register(helmet);
   app.register(healthRoutes, { prefix: '/api' });
   app.register(authRoutes, { prefix: '/api/auth' });
+  app.register(adminRoutes, { prefix: '/api/admin' });
 
   return app;
 }

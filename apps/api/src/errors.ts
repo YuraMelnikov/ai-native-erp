@@ -12,6 +12,20 @@ export interface ApiErrorBody {
   readonly issues?: ApiIssue[];
 }
 
+/** Ошибка бизнес-правила: код и статус доходят до клиента как есть. */
+export class AppError extends Error {
+  override readonly name = 'AppError';
+
+  constructor(
+    readonly statusCode: number,
+    readonly code: string,
+    message: string,
+    readonly issues?: ApiIssue[],
+  ) {
+    super(message);
+  }
+}
+
 /** Все ошибки валидации сразу, единым форматом с API. */
 export function validationIssues(error: ZodError): ApiIssue[] {
   return error.issues.map((issue) => ({
