@@ -8,5 +8,7 @@ export default defineConfig({
   },
   test: {
     include: ['test/**/*.test.ts'],
+    // Тесты с БД делят одну тестовую базу — файлы не должны идти параллельно.
+    fileParallelism: false,
   },
 });
