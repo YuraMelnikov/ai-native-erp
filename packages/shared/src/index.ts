@@ -5,6 +5,7 @@ export * from './schemas/auth.js';
 export * from './schemas/users.js';
 export * from './schemas/roles.js';
 export * from './schemas/departments.js';
+export * from './schemas/audit.js';
 export * from './money/cents.js';
 export * from './access/modules.js';
 export * from './access/levels.js';
