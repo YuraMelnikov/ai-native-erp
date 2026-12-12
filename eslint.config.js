@@ -1,5 +1,6 @@
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import { baseConfig } from './eslint.base.js';
+import { a11yRules } from './eslint.a11y.js';
 
 const WEB_FILES = 'apps/web/**/*.{js,jsx,ts,tsx,mjs}';
 
@@ -12,4 +13,5 @@ export default [
   })),
   { files: [WEB_FILES], settings: { next: { rootDir: 'apps/web/' } } },
   ...baseConfig,
+  { files: [WEB_FILES], rules: a11yRules },
 ];

@@ -5,6 +5,68 @@
 
 ---
 
+## 2026-12-12 — Процесс: как не терять UI/UX-доработки (стандарты + a11y-линт + скилл)
+
+- Причина упущенных доработок: UI/UX/a11y-конвенции не были зафиксированы и не проверялись
+  автоматически — в отличие от правил безопасности, закреплённых линтером.
+- `AGENTS.md` §4.6 — стандарты UI/UX (нативный `<dialog>`, ошибки по полям, `aria-describedby`,
+  единый источник правила, дизайн-токены, `data-testid`, таблицы). §5.5 — чек-лист в code-review.
+  §11 — запись решения.
+- `eslint.a11y.js` — a11y-правила `jsx-a11y` (полный recommended, кроме `no-autofocus`), подключены
+  в `eslint.config.js` и `apps/web/eslint.config.js`. Плагин регистрирует `eslint-config-next`,
+  поэтому отдельный пакет не добавляли (а `pnpm install` в песочнице недоступен — store read-only).
+- `.dsh/skills/ui-ux/SKILL.md` — скилл-чеклист; грузится на UI-задачах (уже виден в каталоге скиллов).
+- Файлы: `AGENTS.md`, `eslint.a11y.js`, `eslint.config.js`, `apps/web/eslint.config.js`,
+  `apps/web/src/components/{modal,nav-drawer,user-menu}.tsx` (точечные a11y-disable с причиной),
+  `.dsh/skills/ui-ux/SKILL.md`, `WORKLOG.md`.
+- Проверено: `pnpm check` зелёный (shared 110, web 26, api 27), web-lint с a11y-правилами чистый.
+- Не сделано: `@axe-core/playwright` (a11y-скан в e2e) — `pnpm install` недоступен в песочнице
+  (store read-only), а e2e-стенд/браузеры не подняты. Оставил на потом.
+
+---
+
+## 2026-12-12 — UI/UX: перенос 6 улучшений из эталона ai-erp
+
+Сравнили `ai-erp/apps/web` с нашим `apps/web` и перенесли то, что было
+лучше в эталоне, не ломая уже готовые вещи (дизайн-токены, примитивы, фильтры).
+
+- **Модалки и меню — нативный `<dialog>`.** `components/dialog.tsx`: `useModalDialog`
+  (`showModal()`/`close()` синхронно с `open`) + `useScrollLock` (блокировка на `<html>`, а не
+  `<body>`). `Modal` и `NavDrawer` (новый `components/nav-drawer.tsx`) переведены на `<dialog>`:
+  focus-trap, Esc, затемнение и возврат фокуса даёт браузер. Клик по фону проверяет
+  `pointerdown`/`pointerup` раздельно — выделение/скролл больше не закрывают окно.
+- **UserMenu** вынесен в `components/user-menu.tsx`: убран `role="menu"` (стрелочной навигации нет —
+  роль обязывала бы к ней), добавлены Esc c возвратом фокуса, закрытие по blur и `data-testid`.
+  `Shell` сокращён, панель закрывается на смене маршрута.
+- **Ошибки сервера — по полям, все сразу.** `lib/form-errors.ts`: `splitApiIssues`, `allMessages`,
+  `useServerErrors`; `Alert` в `components/ui.tsx`. Формы пользователя, роли, подразделений и
+  страницы login/change-password больше не дублируют toast+inline и показывают все причины.
+- **Гранулярные подсказки прав.** `lib/field-access.ts` (`permitState`, `blockHints`, `hintId`) +
+  `aria-describedby` в форме пользователя: причина блокировки у поля, а не только текстом ниже.
+- **Матрица прав по модулям.** В `packages/shared` добавлен `isPermissionAssignable`
+  (`access/role-actions.ts`), `checkRoleChange` переведён на него — одно правило эскалации на
+  сервер и UI. `permission-matrix` использует его вместо глобального `allowedLevels`.
+- **Журнал аудита — полевой diff.** `lib/audit-view.ts` (`changedFields` скрывает
+  `createdAt/updatedAt`, `formatValue`, `actionTitle`) + `components/admin/audit-row.tsx`
+  (раскрывающаяся строка «было/стало»); страница перешла с сырого JSON на список.
+- **Полировка.** `deviceLabel` в `format.ts` (сессии «iPad · Safari»), `keepPreviousData` в
+  users/audit, debounce поиска 300 мс, подтверждение перед сбросом пароля, системные
+  `data-testid`, `lib/access.ts` (`levelsOf`) + `hasAccess` вместо повторов
+  `adminLevel === 'edit' || 'full'`, `ACCESS_LEVEL_TITLES`/`moduleTitle`/`AUDIT_*` в `shared`.
+- **Вид таблиц и datepicker — как в эталоне.** `TableHead` без uppercase/`text-xs`, отступы
+  `px-4`, `whitespace-nowrap` в заголовках (users/roles/матрица прав); журнал — нативный
+  `<input type="date">` вместо `datetime-local`, «по» включает последний день
+  (`dayStartIso`/`dayEndIso` в `lib/audit-view.ts`).
+- Файлы: `apps/web/src/components/{dialog,modal,nav-drawer,user-menu,shell}.tsx`,
+  `components/admin/{user-form,role-form,permission-matrix,department-forms,audit-row,user-dialogs}.tsx`,
+  `apps/web/src/lib/{form-errors,field-access,audit-view,access,format,api}.ts`,
+  `apps/web/src/app/**`, `packages/shared/src/{access,levels,modules,role-actions,schemas/audit}`,
+  тесты web/shared, `e2e/admin-foundation.spec.ts`, `WORKLOG.md`.
+- Проверено: `pnpm check` (shared 110, web 26, api 27 — всё зелёное), `pnpm --filter @erp/web build`
+  (10 маршрутов). e2e не гонялся: браузеры Playwright/стенд в среде не подняты.
+
+---
+
 ## 2026-12-12 — Сброс пароля admin, если временный потерян
 
 - `dev.sh` печатает временный пароль первого админа один раз; при повторном запуске админ уже
@@ -24,6 +86,30 @@
   `mustChangePassword: true`.
 - Не сделано: CLI-сброс не пишет аудит `reset_password` — у CLI нет актора (веб-сброс из
   админки аудит пишет).
+
+---
+
+## 2026-12-12 — Навигация как в эталоне: вкладки админки + дашборд-главная
+
+- Навигация переведена на двухуровневую схему (по образцу `ai-erp`): бургер показывает только
+  модули, а подразделы администрирования — вкладками внутри раздела. Прошлый вариант с хабом
+  `/admin` (карточки) заменён.
+- `apps/web/src/app/(app)/admin/layout.tsx` — вкладки Пользователи/Роли/Подразделения/Журнал по
+  правам `adminNav()` + заглушка «Нет доступа» для `admin: none` (вместо 403-ошибок API).
+- `apps/web/src/app/(app)/admin/page.tsx` — снова `redirect('/admin/users')`.
+- `apps/web/src/app/(app)/page.tsx` — главная: приветствие и карточки модулей; старый
+  `apps/web/src/app/page.tsx` удалён (иначе конфликт маршрута `/`).
+- `apps/web/src/lib/menu.ts` — `moduleNav()` (модуль → первая страница из реестра), `HOME_ITEM`,
+  `isActivePath()`; `hasAdminAccess` убран.
+- `packages/shared/src/access/modules.ts` — в `MODULES` добавлен `href` (первая страница модуля),
+  из него строятся меню и главная.
+- `apps/web/src/components/shell.tsx` — пункты меню из модулей, активный по `isActivePath`.
+- Файлы: `apps/web/src/app/(app)/page.tsx`, `apps/web/src/app/(app)/admin/{layout,page}.tsx`,
+  `apps/web/src/components/shell.tsx`, `apps/web/src/lib/menu.ts`, `apps/web/test/menu.test.ts`,
+  `packages/shared/src/access/modules.ts`, `e2e/admin-foundation.spec.ts`, `WORKLOG.md`.
+- Проверено: `pnpm check` (typecheck/lint/тесты: shared 104, web 8, api 27), `pnpm --filter @erp/web build`
+  (маршруты `/`, `/admin/*` собираются). e2e не гонялся: браузеры Playwright в среде не установлены.
+- Не сделано: UI-скриншоты/e2e — нет браузеров.
 
 ---
 
