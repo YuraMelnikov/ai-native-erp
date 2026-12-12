@@ -73,3 +73,46 @@ export interface RoleView {
 export interface RolesResponse {
   roles: RoleView[];
 }
+
+export interface UserActions {
+  create: Permit;
+  editProfile: Permit;
+  editRoles: Permit;
+  editDepartments: Permit;
+  setAllDepartments: Permit;
+  resetPassword: Permit;
+  activate: Permit;
+  deactivate: Permit;
+  revokeSessions: Permit;
+}
+
+export interface UserView {
+  id: string;
+  login: string;
+  fullName: string;
+  isActive: boolean;
+  mustChangePassword: boolean;
+  allDepartments: boolean;
+  externalId: string | null;
+  roleIds: string[];
+  roles: Array<{ id: string; name: string; isActive: boolean }>;
+  departmentIds: string[];
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  actions: UserActions;
+}
+
+export interface UsersResponse {
+  users: UserView[];
+  total: number;
+}
+
+export interface UserSession {
+  id: string;
+  userAgent: string | null;
+  remember: boolean;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+}

@@ -7,6 +7,9 @@ import type {
   ModulesResponse,
   RoleView,
   RolesResponse,
+  UserSession,
+  UsersResponse,
+  UserView,
 } from './types';
 
 export class ApiError extends Error {
@@ -62,6 +65,33 @@ export interface RoleUpdatePayload {
   description?: string | null;
   permissions?: Record<string, AccessLevel>;
   isActive?: boolean;
+}
+
+export interface UserListQuery {
+  search?: string;
+  isActive?: boolean;
+  roleId?: string;
+  departmentId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface UserCreatePayload {
+  login: string;
+  fullName: string;
+  roleIds: string[];
+  departmentIds: string[];
+  allDepartments: boolean;
+  externalId?: string | null;
+}
+
+export interface UserUpdatePayload {
+  fullName?: string;
+  roleIds?: string[];
+  departmentIds?: string[];
+  allDepartments?: boolean;
+  isActive?: boolean;
+  externalId?: string | null;
 }
 
 interface RequestOptions {
@@ -121,5 +151,25 @@ export const api = {
       request<{ role: RoleView }>('/admin/roles', { method: 'POST', body }),
     update: (id: string, body: RoleUpdatePayload) =>
       request<{ role: RoleView }>(`/admin/roles/${id}`, { method: 'PATCH', body }),
+  },
+  users: {
+    list: (query: UserListQuery) => {
+      const params = new URLSearchParams();
+      if (query.search) params.set('search', query.search);
+      if (query.isActive !== undefined) params.set('isActive', String(query.isActive));
+      if (query.roleId) params.set('roleId', query.roleId);
+      if (query.departmentId) params.set('departmentId', query.departmentId);
+      if (query.page) params.set('page', String(query.page));
+      if (query.pageSize) params.set('pageSize', String(query.pageSize));
+      const suffix = params.size > 0 ? `?${params.toString()}` : '';
+      return request<UsersResponse>(`/admin/users${suffix}`);
+    },
+    create: (body: UserCreatePayload) => request<{ user: UserView; temporaryPassword: string }>('/admin/users', { method: 'POST', body }),
+    update: (id: string, body: UserUpdatePayload) =>
+      request<{ user: UserView }>(`/admin/users/${id}`, { method: 'PATCH', body }),
+    resetPassword: (id: string) =>
+      request<{ temporaryPassword: string }>(`/admin/users/${id}/reset-password`, { method: 'POST' }),
+    sessions: (id: string) => request<{ sessions: UserSession[] }>(`/admin/users/${id}/sessions`),
+    revokeSessions: (id: string) => request<void>(`/admin/users/${id}/sessions`, { method: 'DELETE' }),
   },
 };
