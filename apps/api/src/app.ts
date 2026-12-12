@@ -1,5 +1,7 @@
 import helmet from '@fastify/helmet';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { csrfPlugin } from './auth/csrf.js';
+import { authPlugin } from './auth/plugin.js';
 import type { AppConfig } from './config.js';
 import type { Db } from './db.js';
 import { healthRoutes } from './routes/health.js';
@@ -18,6 +20,9 @@ export function buildApp(config: AppConfig, options: BuildOptions): FastifyInsta
 
   app.decorate('config', config);
   app.decorate('db', options.db);
+
+  csrfPlugin(app);
+  authPlugin(app, options.db);
 
   app.register(helmet);
   app.register(healthRoutes, { prefix: '/api' });
