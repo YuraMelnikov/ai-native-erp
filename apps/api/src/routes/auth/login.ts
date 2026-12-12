@@ -20,11 +20,11 @@ export const loginRoutes: FastifyPluginAsync<LoginRoutesOptions> = async (app, o
 
     const { login, password, remember } = parsed.data;
     const ip = request.ip;
-    if (!options.ipLimiter.checkAndHit(ip)) {
+    const now = new Date();
+    if (!(await options.ipLimiter.checkAndHit(ip, now))) {
       return sendError(reply, 429, 'rate_limited', 'Слишком много попыток входа. Повторите позже');
     }
 
-    const now = new Date();
     if (await isLoginLocked(app.db, login, now)) {
       return sendError(reply, 429, 'login_locked', 'Слишком много неудачных попыток. Попробуйте через 15 минут');
     }

@@ -5,6 +5,22 @@
 
 ---
 
+## 2026-12-12 — T11: ретеншн `login_attempts` и общий IP-лимит
+
+- IP-лимит больше не живёт в памяти процесса: окно считается по `login_attempts` (15 минут), так
+  что рестарт и несколько инстансов видят один счётчик. Добавлены индексы `(ip, createdAt)`.
+- Ретеншн: попытки старше 30 дней удаляются после записи, не чаще раза в час на процесс
+  (`pruneLoginAttemptsIfDue`); добавлен индекс `createdAt`. Миграция
+  `20261212131500_login_attempts_indexes` (F11).
+- Файлы: `apps/api/src/auth/lockout.ts`, `apps/api/src/routes/auth/{index.ts,login.ts}`,
+  `apps/api/prisma/schema.prisma`, `apps/api/prisma/migrations/20261212131500_login_attempts_indexes/migration.sql`,
+  `apps/api/test/auth/lockout.test.ts`, `WORKLOG.md`.
+- Проверено: `pnpm check` exit 0 (api 29 passed / 70 skipped); `pnpm check:db` — 99 passed,
+  skipped 0 (лимит после «рестарта», скользящее окно, удаление старых попыток).
+- Не сделано: T12–T14.
+
+---
+
 ## 2026-12-12 — T10: разбиение файлов >300 строк
 
 - API: из `services/users.ts` (349) выделен `services/users-view.ts` — `UserView`/`UserListResult`,

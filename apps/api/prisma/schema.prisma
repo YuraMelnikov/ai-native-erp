@@ -124,6 +124,8 @@ model LoginAttempt {
   createdAt DateTime @default(now())
 
   @@index([login, createdAt])
+  @@index([ip, createdAt])
+  @@index([createdAt])
   @@map("login_attempts")
 }
 

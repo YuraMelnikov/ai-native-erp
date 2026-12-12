@@ -6,8 +6,8 @@ import { logoutRoutes } from './logout.js';
 import { meRoutes } from './me.js';
 
 export const authRoutes: FastifyPluginAsync = async (app) => {
-  // Лимитер живёт в рамках приложения: тесты и рестарт получают чистый счётчик.
-  const ipLimiter = createIpRateLimiter();
+  // Счётчик IP общий через login_attempts: не сбрасывается рестартом и виден всем инстансам.
+  const ipLimiter = createIpRateLimiter(app.db);
   await app.register(loginRoutes, { ipLimiter });
   await app.register(logoutRoutes);
   await app.register(meRoutes);
