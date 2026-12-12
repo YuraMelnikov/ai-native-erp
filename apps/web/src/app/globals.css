@@ -24,10 +24,10 @@
   --color-input-focus: oklch(55.4% 0.046 257.417); /* slate-500 */
   --color-ring: oklch(92.9% 0.013 255.508); /* slate-200 */
 
-  /* Бренд (primary). Сейчас нейтральный slate-900 — сохраняет текущий вид. */
-  --color-primary: oklch(20.8% 0.042 265.755);
-  --color-primary-hover: oklch(37.2% 0.044 257.287);
-  --color-primary-disabled: oklch(86.9% 0.022 252.894);
+  /* Бренд (primary): indigo-600 — акцент CTA, активных вкладок и чекбоксов. Фон и текст — slate. */
+  --color-primary: oklch(51.1% 0.262 276.966); /* indigo-600 */
+  --color-primary-hover: oklch(45.7% 0.24 277.023); /* indigo-700 */
+  --color-primary-disabled: oklch(78.5% 0.115 274.713); /* indigo-300 */
   --color-primary-foreground: #ffffff;
 
   /* Опасность */

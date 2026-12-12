@@ -142,13 +142,21 @@ export function RoleFormModal({
           ))}
         </div>
         {role ? (
-          <label className="flex items-center gap-2 text-sm text-foreground-soft">
-            <Checkbox checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
-            Роль активна
-          </label>
+          <>
+            <label className="flex items-center gap-2 text-sm text-foreground-soft">
+              <Checkbox checked={isActive} onChange={(event) => setIsActive(event.target.checked)} />
+              Роль активна
+            </label>
+            <p className="text-xs text-muted-foreground">
+              Выключенная роль не даёт доступ, даже если назначена пользователям.
+            </p>
+          </>
         ) : null}
         <div>
           <p className="mb-2 text-sm font-medium text-foreground-soft">Права по модулям</p>
+          <p className="mb-2 text-xs text-muted-foreground">
+            Уровень задаёт, что пользователь может делать в модуле: просмотр → изменение → полный.
+          </p>
           <PermissionMatrix
             modules={modules}
             permissions={permissions}

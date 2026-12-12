@@ -2,13 +2,21 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { userActions, userCreateSchema, userUpdateSchema, type AccessLevels } from '@erp/shared';
+import {
+  MODULES,
+  effectiveLevels,
+  userActions,
+  userCreateSchema,
+  userUpdateSchema,
+  type AccessLevels,
+} from '@erp/shared';
 import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Modal } from '@/components/modal';
 import { Alert, Badge, Button, Checkbox, Input, Label } from '@/components/ui';
+import { AccessLevelsPanel } from './effective-access';
 import { api, type UserCreatePayload, type UserUpdatePayload } from '@/lib/api';
 import { levelsOf } from '@/lib/access';
 import { blockHints, hintId, permitState } from '@/lib/field-access';
@@ -113,6 +121,15 @@ export function UserFormModal({
   const profileHints = blockHints([profileState]);
   const rolesHints = blockHints([rolesState]);
   const deptHints = blockHints([departmentsState, allState]);
+
+  // Предпросмотр: те же правила, что проверяет сервер — максимум по активным ролям.
+  const selectedRoles = roles.filter((role) => roleIds.includes(role.id));
+  const effective = effectiveLevels(selectedRoles);
+  const accessEntries = MODULES.map((module) => ({
+    key: module.key,
+    title: module.title,
+    level: effective[module.key],
+  }));
 
   const mutation = useMutation({
     mutationFn: (payload: UserCreatePayload | UserUpdatePayload) =>
@@ -220,107 +237,129 @@ export function UserFormModal({
       <div className="space-y-4">
         <Alert messages={server.general} />
 
-        {user ? (
-          <p className="text-sm text-muted-foreground">
-            Логин: <span className="font-mono">{user.login}</span>
-          </p>
-        ) : (
-          <div>
-            <Label htmlFor="user-login">Логин</Label>
-            <Input id="user-login" autoFocus autoComplete="off" {...form.register('login')} />
-            <FieldMessages messages={allMessages(errors.login)} />
-          </div>
-        )}
+        <div className="grid gap-4 lg:grid-cols-[1fr_16rem]">
+          <div className="space-y-4">
+            {user ? (
+              <p className="text-sm text-muted-foreground">
+                Логин: <span className="font-mono">{user.login}</span>
+              </p>
+            ) : (
+              <div>
+                <Label htmlFor="user-login">Логин</Label>
+                <Input id="user-login" autoFocus autoComplete="off" {...form.register('login')} />
+                <FieldMessages messages={allMessages(errors.login)} />
+              </div>
+            )}
 
-        <div>
-          <Label htmlFor="user-full-name">ФИО</Label>
-          <Input
-            id="user-full-name"
-            disabled={profileState.disabled}
-            aria-describedby={hintId(`${ids}-profile`, profileHints, profileState)}
-            {...form.register('fullName')}
-          />
-          <FieldMessages messages={allMessages(errors.fullName)} />
-          <Hints prefix={`${ids}-profile`} items={profileHints} />
-        </div>
+            <div>
+              <Label htmlFor="user-full-name">ФИО</Label>
+              <Input
+                id="user-full-name"
+                disabled={profileState.disabled}
+                aria-describedby={hintId(`${ids}-profile`, profileHints, profileState)}
+                {...form.register('fullName')}
+              />
+              <FieldMessages messages={allMessages(errors.fullName)} />
+              <Hints prefix={`${ids}-profile`} items={profileHints} />
+            </div>
 
-        <div>
-          <Label htmlFor="user-external-id">Внешний идентификатор</Label>
-          <Input
-            id="user-external-id"
-            disabled={profileState.disabled}
-            aria-describedby={hintId(`${ids}-profile`, profileHints, profileState)}
-            {...form.register('externalId')}
-          />
-          <FieldMessages messages={allMessages(errors.externalId)} />
-        </div>
+            <div>
+              <Label htmlFor="user-external-id">Внешний идентификатор</Label>
+              <Input
+                id="user-external-id"
+                disabled={profileState.disabled}
+                aria-describedby={hintId(`${ids}-profile`, profileHints, profileState)}
+                {...form.register('externalId')}
+              />
+              <FieldMessages messages={allMessages(errors.externalId)} />
+              <p className="mt-1 text-xs text-muted-foreground">
+                Для синхронизации с 1С. Можно оставить пустым.
+              </p>
+            </div>
 
-        <fieldset
-          disabled={rolesState.disabled}
-          aria-describedby={hintId(`${ids}-roles`, rolesHints, rolesState)}
-          className="rounded-md border border-border p-3"
-        >
-          <legend className="px-1 text-sm font-medium text-foreground-soft">Роли</legend>
-          {roles.length === 0 ? <p className="text-sm text-muted-foreground">Ролей нет.</p> : null}
-          <div className="grid gap-1 sm:grid-cols-2">
-            {roles.map((role) => (
-              <label key={role.id} className="flex items-center gap-2 text-sm">
+            <fieldset
+              disabled={rolesState.disabled}
+              aria-describedby={hintId(`${ids}-roles`, rolesHints, rolesState)}
+              className="rounded-md border border-border p-3"
+            >
+              <legend className="px-1 text-sm font-medium text-foreground-soft">Роли</legend>
+              <p className="mb-2 text-xs text-muted-foreground">
+                Права по активным ролям суммируются: действует максимальный уровень.
+              </p>
+              {roles.length === 0 ? <p className="text-sm text-muted-foreground">Ролей нет.</p> : null}
+              <div className="grid gap-1 sm:grid-cols-2">
+                {roles.map((role) => (
+                  <label key={role.id} className="flex items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={roleIds.includes(role.id)}
+                      onChange={(event) =>
+                        setRoleIds((current) =>
+                          event.target.checked
+                            ? [...current, role.id]
+                            : current.filter((id) => id !== role.id),
+                        )
+                      }
+                    />
+                    <span>{role.name}</span>
+                    {!role.isActive ? <Badge tone="slate">выключена</Badge> : null}
+                  </label>
+                ))}
+              </div>
+              <Hints prefix={`${ids}-roles`} items={rolesHints} />
+            </fieldset>
+
+            <fieldset
+              disabled={departmentsState.disabled}
+              aria-describedby={hintId(`${ids}-depts`, deptHints, departmentsState)}
+              className="rounded-md border border-border p-3"
+            >
+              <legend className="px-1 text-sm font-medium text-foreground-soft">Подразделения</legend>
+              <label className="mb-2 flex items-center gap-2 text-sm font-normal">
                 <Checkbox
-                  checked={roleIds.includes(role.id)}
-                  onChange={(event) =>
-                    setRoleIds((current) =>
-                      event.target.checked ? [...current, role.id] : current.filter((id) => id !== role.id),
-                    )
-                  }
+                  checked={allDepartments}
+                  disabled={allState.disabled}
+                  aria-describedby={hintId(`${ids}-depts`, deptHints, allState)}
+                  onChange={(event) => setAllDepartments(event.target.checked)}
                 />
-                <span>{role.name}</span>
-                {!role.isActive ? <Badge tone="slate">выключена</Badge> : null}
+                Все подразделения
               </label>
-            ))}
+              <p className="mb-2 text-xs text-muted-foreground">
+                Даёт видимость данных всех подразделений; выбор ниже игнорируется.
+              </p>
+              <div className="space-y-1">
+                {departmentOptions.map((department) => (
+                  <label
+                    key={department.id}
+                    className="flex items-center gap-2 text-sm"
+                    style={{ paddingLeft: `${department.depth * 16}px` }}
+                  >
+                    <Checkbox
+                      checked={departmentIds.includes(department.id)}
+                      disabled={allDepartments}
+                      onChange={(event) =>
+                        setDepartmentIds((current) =>
+                          event.target.checked
+                            ? [...current, department.id]
+                            : current.filter((id) => id !== department.id),
+                        )
+                      }
+                    />
+                    <span>{department.name}</span>
+                    {department.archived ? <Badge tone="amber">архив</Badge> : null}
+                  </label>
+                ))}
+              </div>
+              <Hints prefix={`${ids}-depts`} items={deptHints} />
+            </fieldset>
           </div>
-          <Hints prefix={`${ids}-roles`} items={rolesHints} />
-        </fieldset>
 
-        <fieldset
-          disabled={departmentsState.disabled}
-          aria-describedby={hintId(`${ids}-depts`, deptHints, departmentsState)}
-          className="rounded-md border border-border p-3"
-        >
-          <legend className="px-1 text-sm font-medium text-foreground-soft">Подразделения</legend>
-          <label className="mb-2 flex items-center gap-2 text-sm font-normal">
-            <Checkbox
-              checked={allDepartments}
-              disabled={allState.disabled}
-              aria-describedby={hintId(`${ids}-depts`, deptHints, allState)}
-              onChange={(event) => setAllDepartments(event.target.checked)}
-            />
-            Все подразделения
-          </label>
-          <div className="space-y-1">
-            {departmentOptions.map((department) => (
-              <label
-                key={department.id}
-                className="flex items-center gap-2 text-sm"
-                style={{ paddingLeft: `${department.depth * 16}px` }}
-              >
-                <Checkbox
-                  checked={departmentIds.includes(department.id)}
-                  disabled={allDepartments}
-                  onChange={(event) =>
-                    setDepartmentIds((current) =>
-                      event.target.checked
-                        ? [...current, department.id]
-                        : current.filter((id) => id !== department.id),
-                    )
-                  }
-                />
-                <span>{department.name}</span>
-                {department.archived ? <Badge tone="amber">архив</Badge> : null}
-              </label>
-            ))}
-          </div>
-          <Hints prefix={`${ids}-depts`} items={deptHints} />
-        </fieldset>
+          <AccessLevelsPanel
+            className="self-start lg:sticky lg:top-0"
+            title="Итоговый доступ"
+            entries={accessEntries}
+            hint="Максимум по активным ролям; выключенные роли не учитываются."
+          />
+        </div>
       </div>
     </Modal>
   );

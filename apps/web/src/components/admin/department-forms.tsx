@@ -199,6 +199,7 @@ export function EditDepartmentModal({
           <Label htmlFor="edit-department-external-id">Внешний идентификатор</Label>
           <Input id="edit-department-external-id" {...form.register('externalId')} />
           <FieldMessages messages={allMessages(errors.externalId)} />
+          <p className="mt-1 text-xs text-muted-foreground">Для будущей синхронизации с 1С.</p>
         </div>
       </div>
     </Modal>
