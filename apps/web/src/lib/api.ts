@@ -140,6 +140,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return payload as T;
 }
 
+/** Текст ошибки для показа человеку — из любого исключения. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) return error.message;
+  if (error instanceof Error && error.message) return error.message;
+  return 'Неизвестная ошибка';
+}
+
 export const api = {
   me: () => request<MeResponse>('/auth/me'),
   login: (body: LoginPayload) => request<MeResponse>('/auth/login', { method: 'POST', body }),

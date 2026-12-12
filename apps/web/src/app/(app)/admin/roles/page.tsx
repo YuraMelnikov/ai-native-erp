@@ -1,22 +1,17 @@
 'use client';
 
+import { ACCESS_LEVEL_TITLES, hasAccess, moduleTitle } from '@erp/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { RoleFormModal } from '@/components/admin/role-form';
 import { Modal } from '@/components/modal';
-import { Badge, Banner, Button, EmptyState, PageHeader, Spinner, Table, TableHead } from '@/components/ui';
+import { Alert, Badge, Banner, Button, EmptyState, PageHeader, Spinner, Table, TableHead } from '@/components/ui';
+import { levelsOf } from '@/lib/access';
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import type { RolePermissionView, RoleView } from '@/lib/types';
 import { useMe } from '@/lib/use-me';
-
-const LEVEL_LABELS: Record<string, string> = {
-  none: 'нет',
-  view: 'просмотр',
-  edit: 'изменение',
-  full: 'полный',
-};
 
 function PermissionsSummary({ permissions }: { permissions: RolePermissionView[] }) {
   if (permissions.length === 0) return <span className="text-xs text-faint">Нет прав</span>;
@@ -32,7 +27,7 @@ function PermissionsSummary({ permissions }: { permissions: RolePermissionView[]
           }
           title={permission.unknown ? 'Ключ вне реестра модулей' : undefined}
         >
-          {permission.moduleKey}: {LEVEL_LABELS[permission.level] ?? permission.level}
+          {moduleTitle(permission.moduleKey)}: {ACCESS_LEVEL_TITLES[permission.level]}
           {permission.unknown ? ' ⚠' : ''}
         </span>
       ))}
@@ -49,8 +44,8 @@ export default function RolesPage() {
   const [statusTarget, setStatusTarget] = useState<RoleView | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
 
-  const actorLevel = me.data?.modules.find((module) => module.key === 'admin')?.level ?? 'none';
-  const canEdit = actorLevel === 'edit' || actorLevel === 'full';
+  const levels = levelsOf(me.data?.modules ?? []);
+  const canEdit = hasAccess(levels, 'admin', 'edit');
   const moduleList = useMemo(() => modules.data?.modules ?? [], [modules.data]);
   const items = roles.data?.roles ?? [];
 
@@ -98,32 +93,32 @@ export default function RolesPage() {
         <Table minWidth="min-w-[760px]">
           <TableHead>
             <tr>
-              <th className="px-3 py-2 font-medium">Роль</th>
-              <th className="px-3 py-2 font-medium">Права</th>
-              <th className="px-3 py-2 font-medium">Статус</th>
-              <th className="px-3 py-2 font-medium">Изменена</th>
-              <th className="px-3 py-2 text-right font-medium">Действия</th>
+              <th className="whitespace-nowrap px-4 py-2 font-medium">Роль</th>
+              <th className="whitespace-nowrap px-4 py-2 font-medium">Права</th>
+              <th className="whitespace-nowrap px-4 py-2 font-medium">Статус</th>
+              <th className="whitespace-nowrap px-4 py-2 font-medium">Изменена</th>
+              <th className="whitespace-nowrap px-4 py-2 text-right font-medium">Действия</th>
             </tr>
           </TableHead>
           <tbody>
             {items.map((role) => (
-              <tr key={role.id} className="border-t border-accent align-top">
-                <td className="px-3 py-2">
+              <tr key={role.id} className="border-t border-accent align-top" data-testid={`role-${role.name}`}>
+                <td className="px-4 py-2">
                   <p className="font-medium">{role.name}</p>
                   {role.description ? (
                     <p className="text-xs text-muted-foreground">{role.description}</p>
                   ) : null}
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-4 py-2">
                   <PermissionsSummary permissions={role.permissions} />
                 </td>
-                <td className="px-3 py-2">
+                <td className="px-4 py-2">
                   <Badge tone={role.isActive ? 'green' : 'slate'}>
                     {role.isActive ? 'активна' : 'выключена'}
                   </Badge>
                 </td>
-                <td className="px-3 py-2 text-xs text-muted-foreground">{formatDateTime(role.updatedAt)}</td>
-                <td className="px-3 py-2">
+                <td className="px-4 py-2 text-xs text-muted-foreground">{formatDateTime(role.updatedAt)}</td>
+                <td className="px-4 py-2">
                   <div className="flex justify-end gap-1">
                     <Button
                       variant="secondary"
@@ -158,7 +153,7 @@ export default function RolesPage() {
         <RoleFormModal
           {...(formRole === 'new' ? {} : { role: formRole })}
           modules={moduleList}
-          actorLevel={actorLevel}
+          levels={levels}
           onClose={() => setFormRole(null)}
           onSaved={() => setFormRole(null)}
         />
@@ -189,7 +184,7 @@ export default function RolesPage() {
               ? `Роль «${statusTarget.name}» перестанет давать права всем пользователям.`
               : `Роль «${statusTarget.name}» снова начнёт давать права.`}
           </p>
-          {statusError ? <p className="mt-2 text-sm text-danger">{statusError}</p> : null}
+          {statusError ? <Alert messages={[statusError]} className="mt-2" /> : null}
         </Modal>
       ) : null}
     </div>

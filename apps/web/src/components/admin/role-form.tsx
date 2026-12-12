@@ -2,15 +2,16 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { roleCreateSchema, roleUpdateSchema, type AccessLevel } from '@erp/shared';
+import { roleCreateSchema, roleUpdateSchema, type AccessLevel, type AccessLevels } from '@erp/shared';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { PermissionMatrix } from '@/components/admin/permission-matrix';
 import { Modal } from '@/components/modal';
-import { Button, Checkbox, FieldError, Input, Label, Textarea } from '@/components/ui';
+import { Alert, Button, Checkbox, Input, Label, Textarea } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import { allMessages, useServerErrors } from '@/lib/form-errors';
 import type { ModuleDefinition, RolePermissionView, RoleView } from '@/lib/types';
 
 const textSchema = z.object({
@@ -19,6 +20,7 @@ const textSchema = z.object({
 });
 
 type TextValues = z.infer<typeof textSchema>;
+const SERVER_FIELDS = ['name', 'description'] as const;
 
 function initialPermissions(role: RoleView | undefined): Record<string, AccessLevel> {
   const result: Record<string, AccessLevel> = {};
@@ -31,26 +33,27 @@ function initialPermissions(role: RoleView | undefined): Record<string, AccessLe
 export function RoleFormModal({
   role,
   modules,
-  actorLevel,
+  levels,
   onClose,
   onSaved,
 }: {
   role?: RoleView;
   modules: ModuleDefinition[];
-  actorLevel: AccessLevel;
+  levels: AccessLevels;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
   const [permissions, setPermissions] = useState<Record<string, AccessLevel>>(() => initialPermissions(role));
   const [isActive, setIsActive] = useState(role?.isActive ?? true);
-  const [serverError, setServerError] = useState<string | null>(null);
   const unknown: RolePermissionView[] = role?.permissions.filter((permission) => permission.unknown) ?? [];
 
   const form = useForm<TextValues>({
     resolver: zodResolver(textSchema),
+    criteriaMode: 'all',
     defaultValues: { name: role?.name ?? '', description: role?.description ?? '' },
   });
+  const server = useServerErrors(form, SERVER_FIELDS);
 
   const mutation = useMutation({
     mutationFn: (values: TextValues) => {
@@ -87,18 +90,19 @@ export function RoleFormModal({
       toast.success(role ? 'Роль изменена' : 'Роль создана');
       onSaved();
     },
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError ? error.message : 'Не удалось сохранить роль.';
-      setServerError(message);
-      toast.error(message);
-    },
+    onError: server.onError,
   });
+
+  const { errors } = form.formState;
 
   return (
     <Modal
       open
       title={role ? `Роль «${role.name}»` : 'Новая роль'}
-      onClose={onClose}
+      onClose={() => {
+        server.clear();
+        onClose();
+      }}
       wide
       footer={
         <>
@@ -107,7 +111,10 @@ export function RoleFormModal({
           </Button>
           <Button
             loading={mutation.isPending}
-            onClick={form.handleSubmit((values) => mutation.mutate(values))}
+            onClick={form.handleSubmit((values) => {
+              server.clear();
+              mutation.mutate(values);
+            })}
           >
             Сохранить
           </Button>
@@ -115,15 +122,24 @@ export function RoleFormModal({
       }
     >
       <div className="space-y-4">
+        <Alert messages={server.general} />
         <div>
           <Label htmlFor="role-name">Название</Label>
           <Input id="role-name" autoFocus {...form.register('name')} />
-          <FieldError message={form.formState.errors.name?.message} />
+          {allMessages(errors.name).map((message) => (
+            <p key={message} className="mt-1 text-sm text-danger">
+              {message}
+            </p>
+          ))}
         </div>
         <div>
           <Label htmlFor="role-description">Описание</Label>
           <Textarea id="role-description" rows={2} {...form.register('description')} />
-          <FieldError message={form.formState.errors.description?.message} />
+          {allMessages(errors.description).map((message) => (
+            <p key={message} className="mt-1 text-sm text-danger">
+              {message}
+            </p>
+          ))}
         </div>
         {role ? (
           <label className="flex items-center gap-2 text-sm text-foreground-soft">
@@ -137,11 +153,10 @@ export function RoleFormModal({
             modules={modules}
             permissions={permissions}
             unknown={unknown}
-            actorLevel={actorLevel}
+            levels={levels}
             onChange={(moduleKey, level) => setPermissions((current) => ({ ...current, [moduleKey]: level }))}
           />
         </div>
-        {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
       </div>
     </Modal>
   );

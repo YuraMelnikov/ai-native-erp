@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODULES, MODULE_KEYS, isModuleKey, moduleKeySchema } from '../../src/access/modules.js';
+import { MODULES, MODULE_KEYS, isModuleKey, moduleKeySchema, moduleTitle } from '../../src/access/modules.js';
 
 describe('реестр модулей', () => {
   it('содержит admin и не содержит дублей ключей', () => {
@@ -17,5 +17,10 @@ describe('реестр модулей', () => {
     expect(moduleKeySchema.safeParse('warehouse').success).toBe(false);
     expect(isModuleKey('warehouse')).toBe(false);
     expect(isModuleKey('admin')).toBe(true);
+  });
+
+  it('moduleTitle возвращает название из реестра, иначе — сам ключ', () => {
+    expect(moduleTitle('admin')).toBe('Администрирование');
+    expect(moduleTitle('warehouse')).toBe('warehouse');
   });
 });

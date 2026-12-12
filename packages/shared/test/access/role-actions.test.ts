@@ -3,6 +3,7 @@ import type { AccessLevel } from '../../src/access/levels.js';
 import type { RolePermission } from '../../src/access/effective-level.js';
 import {
   checkRoleChange,
+  isPermissionAssignable,
   ROLE_CHANGE_MESSAGES,
   roleActions,
 } from '../../src/access/role-actions.js';
@@ -81,6 +82,29 @@ describe('checkRoleChange', () => {
         expect(actions.edit.allowed).toBe(expected);
         expect(actions.deactivate.allowed).toBe(expected);
       }
+    }
+  });
+});
+
+describe('isPermissionAssignable', () => {
+  it('full-админ может всё, включая модуль вне реестра', () => {
+    for (const level of ['none', 'view', 'edit', 'full'] as AccessLevel[]) {
+      expect(isPermissionAssignable(levels('full'), 'admin', level)).toBe(true);
+    }
+    expect(isPermissionAssignable(levels('full'), 'warehouse', 'full')).toBe(true);
+  });
+
+  it('edit-админ не выдаёт admin: edit/full и уровни выше своего', () => {
+    expect(isPermissionAssignable(levels('edit'), 'admin', 'none')).toBe(true);
+    expect(isPermissionAssignable(levels('edit'), 'admin', 'view')).toBe(true);
+    expect(isPermissionAssignable(levels('edit'), 'admin', 'edit')).toBe(false);
+    expect(isPermissionAssignable(levels('edit'), 'admin', 'full')).toBe(false);
+    expect(isPermissionAssignable(levels('edit'), 'warehouse', 'view')).toBe(false);
+  });
+
+  it('view-админ не выдаёт ничего', () => {
+    for (const level of ['none', 'view', 'edit', 'full'] as AccessLevel[]) {
+      expect(isPermissionAssignable(levels('view'), 'admin', level)).toBe(false);
     }
   });
 });

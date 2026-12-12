@@ -74,6 +74,39 @@ export function FieldError({ message }: { message?: string }) {
   return <p className="mt-1 text-sm text-danger">{message}</p>;
 }
 
+/** Ошибки формы одним блоком: все сразу, а не первая. */
+export function Alert({
+  messages,
+  tone = 'error',
+  className,
+}: {
+  messages: string[];
+  tone?: 'error' | 'info';
+  className?: string;
+}) {
+  if (messages.length === 0) return null;
+  return (
+    <div
+      role="alert"
+      className={cn(
+        'rounded-md border px-3 py-2 text-sm',
+        tone === 'error' ? 'border-danger/40 bg-danger-surface text-danger-text' : 'bg-muted text-foreground-soft',
+        className,
+      )}
+    >
+      {messages.length === 1 ? (
+        messages[0]
+      ) : (
+        <ul className="list-disc space-y-0.5 pl-4">
+          {messages.map((message) => (
+            <li key={message}>{message}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function Checkbox({ className, ...props }: ComponentProps<'input'>) {
   return (
     <input
@@ -236,5 +269,5 @@ export function Table({
 }
 
 export function TableHead({ children }: { children: ReactNode }) {
-  return <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">{children}</thead>;
+  return <thead className="bg-muted text-left">{children}</thead>;
 }

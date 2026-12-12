@@ -1,9 +1,10 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { hasAccess } from '@erp/shared';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { flexRender } from '@tanstack/react-table';
 import { getCoreRowModel, useLegacyTable, type LegacyColumnDef } from '@tanstack/react-table/legacy';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   TemporaryPasswordModal,
@@ -11,6 +12,7 @@ import {
   UserSessionsModal,
 } from '@/components/admin/user-dialogs';
 import { UserFormModal } from '@/components/admin/user-form';
+import { Modal } from '@/components/modal';
 import {
   Badge,
   Banner,
@@ -26,6 +28,7 @@ import {
   Table,
   TableHead,
 } from '@/components/ui';
+import { levelsOf } from '@/lib/access';
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime } from '@/lib/format';
 import type { UserView } from '@/lib/types';
@@ -52,6 +55,19 @@ export default function UsersPage() {
   const [temporaryPassword, setTemporaryPassword] = useState<string | null>(null);
   const [sessionsTarget, setSessionsTarget] = useState<UserView | null>(null);
   const [activityTarget, setActivityTarget] = useState<UserView | null>(null);
+  const [resetTarget, setResetTarget] = useState<UserView | null>(null);
+
+  // Поиск — с паузой, чтобы не дёргать сервер на каждую букву.
+  useEffect(() => {
+    const id = setTimeout(
+      () =>
+        setFilters((current) =>
+          current.search === searchInput ? current : { ...current, search: searchInput, page: 1 },
+        ),
+      300,
+    );
+    return () => clearTimeout(id);
+  }, [searchInput]);
 
   const users = useQuery({
     queryKey: ['users', filters],
@@ -64,12 +80,13 @@ export default function UsersPage() {
         page: filters.page,
         pageSize: PAGE_SIZE,
       }),
+    placeholderData: keepPreviousData,
   });
   const roles = useQuery({ queryKey: ['roles'], queryFn: api.roles.list });
   const departments = useQuery({ queryKey: ['departments'], queryFn: api.departments.list });
 
-  const adminLevel = me.data?.modules.find((module) => module.key === 'admin')?.level ?? 'none';
-  const canCreate = adminLevel === 'edit' || adminLevel === 'full';
+  const levels = levelsOf(me.data?.modules ?? []);
+  const canCreate = hasAccess(levels, 'admin', 'edit');
   const departmentNames = useMemo(
     () =>
       new Map((departments.data?.departments ?? []).map((department) => [department.id, department.name])),
@@ -80,6 +97,7 @@ export default function UsersPage() {
     mutationFn: (user: UserView) => api.users.resetPassword(user.id),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      setResetTarget(null);
       setTemporaryPassword(data.temporaryPassword);
     },
     onError: (error: unknown) => {
@@ -182,9 +200,9 @@ export default function UsersPage() {
               <Button
                 variant="ghost"
                 className="px-2 py-1 text-xs"
-                disabled={!user.actions.resetPassword.allowed || resetPassword.isPending}
+                disabled={!user.actions.resetPassword.allowed}
                 title={user.actions.resetPassword.reason ?? undefined}
-                onClick={() => resetPassword.mutate(user)}
+                onClick={() => setResetTarget(user)}
               >
                 Пароль
               </Button>
@@ -205,7 +223,7 @@ export default function UsersPage() {
         },
       },
     ],
-    [departmentNames, resetPassword],
+    [departmentNames],
   );
 
   const table = useLegacyTable({
@@ -234,26 +252,15 @@ export default function UsersPage() {
       />
 
       <FilterBar>
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setFilters((current) => ({ ...current, search: searchInput.trim(), page: 1 }));
-          }}
-        >
-          <FilterField label="Поиск" htmlFor="user-search">
-            <Input
-              id="user-search"
-              placeholder="Логин или ФИО"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-              className="w-56"
-            />
-          </FilterField>
-          <Button type="submit" variant="secondary" className="py-2">
-            Найти
-          </Button>
-        </form>
+        <FilterField label="Поиск" htmlFor="user-search">
+          <Input
+            id="user-search"
+            placeholder="Логин или ФИО"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            className="w-56"
+          />
+        </FilterField>
 
         <FilterField label="Активность" htmlFor="filter-active">
           <Select
@@ -341,7 +348,7 @@ export default function UsersPage() {
             {table.getHeaderGroups().map((headerGroup) => (
               <tr key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <th key={header.id} className="px-3 py-2 font-medium">
+                  <th key={header.id} className="whitespace-nowrap px-4 py-2 font-medium">
                     {header.isPlaceholder
                       ? null
                       : flexRender(header.column.columnDef.header, header.getContext())}
@@ -352,9 +359,13 @@ export default function UsersPage() {
           </TableHead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} className="border-t border-accent align-top">
+              <tr
+                key={row.id}
+                className="border-t border-accent align-top"
+                data-testid={`user-${row.original.login}`}
+              >
                 {row.getVisibleCells().map((cell) => (
-                  <td key={cell.id} className="px-3 py-2">
+                  <td key={cell.id} className="px-4 py-2">
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </td>
                 ))}
@@ -392,6 +403,32 @@ export default function UsersPage() {
       ) : null}
       {activityTarget ? (
         <UserActivityModal user={activityTarget} onClose={() => setActivityTarget(null)} />
+      ) : null}
+      {resetTarget ? (
+        <Modal
+          open
+          title="Сбросить пароль?"
+          onClose={() => setResetTarget(null)}
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setResetTarget(null)}>
+                Отмена
+              </Button>
+              <Button
+                variant="danger"
+                loading={resetPassword.isPending}
+                onClick={() => resetPassword.mutate(resetTarget)}
+              >
+                Сбросить
+              </Button>
+            </>
+          }
+        >
+          <p className="text-sm text-foreground-soft">
+            У пользователя <b>{resetTarget.login}</b> перестанет работать текущий пароль, все его сессии
+            завершатся. Временный пароль покажется сразу после сброса.
+          </p>
+        </Modal>
       ) : null}
     </div>
   );

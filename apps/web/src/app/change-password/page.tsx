@@ -4,11 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { passwordSchema } from '@erp/shared';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
-import { Banner, Button, FieldError, Input, Label, Spinner } from '@/components/ui';
+import { Alert, Banner, Button, FieldError, Input, Label, Spinner } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import { splitApiIssues } from '@/lib/form-errors';
 import type { MeResponse } from '@/lib/types';
 import { useRequireMe } from '@/lib/use-require-me';
 
@@ -29,6 +31,7 @@ export default function ChangePasswordPage() {
   const me = useRequireMe(true);
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [general, setGeneral] = useState<string[]>([]);
   const form = useForm<ChangePasswordValues>({
     resolver: zodResolver(changePasswordSchema),
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
@@ -45,17 +48,22 @@ export default function ChangePasswordPage() {
     },
     onError: (error: unknown) => {
       if (error instanceof ApiError) {
-        for (const issue of error.issues) {
-          if (issue.path === 'currentPassword' || issue.path === 'newPassword') {
-            form.setError(issue.path, { message: issue.message });
-          }
+        const split = splitApiIssues(error, ['currentPassword', 'newPassword'] as const);
+        split.fields.forEach((field) => form.setError(field.field, { message: field.message }));
+        if (error.code === 'invalid_password') {
+          form.setError('currentPassword', { message: error.message });
+          setGeneral([]);
+          return;
         }
-        if (error.code === 'invalid_password') form.setError('currentPassword', { message: error.message });
-        if (error.code === 'password_same') form.setError('newPassword', { message: error.message });
-        toast.error(error.message);
+        if (error.code === 'password_same') {
+          form.setError('newPassword', { message: error.message });
+          setGeneral([]);
+          return;
+        }
+        setGeneral(split.general);
         return;
       }
-      toast.error('Не удалось сменить пароль. Повторите попытку.');
+      setGeneral(['Не удалось сменить пароль. Повторите попытку.']);
     },
   });
 
@@ -86,6 +94,7 @@ export default function ChangePasswordPage() {
           )}
           noValidate
         >
+          <Alert messages={general} />
           <div>
             <Label htmlFor="currentPassword">Текущий пароль</Label>
             <Input

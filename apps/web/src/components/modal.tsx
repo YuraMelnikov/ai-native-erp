@@ -1,8 +1,14 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { type MouseEvent, type PointerEvent, type ReactNode, useId, useRef } from 'react';
 import { cn } from '@/lib/format';
+import { useModalDialog, useScrollLock } from './dialog';
 
+/**
+ * Модальное окно на нативном <dialog>: фокус, Esc и затемнение — от браузера. Нажатие на фон
+ * закрывает окно; нажатие и отпускание проверяются раздельно, иначе выделение текста или прокрутка
+ * списка с отпусканием на фоне закрывали окно.
+ */
 export function Modal({
   open,
   title,
@@ -18,36 +24,43 @@ export function Modal({
   footer?: ReactNode;
   wide?: boolean;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previous;
-    };
-  }, [open, onClose]);
+  const ref = useModalDialog(open);
+  useScrollLock(open);
+  const titleId = useId();
 
-  if (!open) return null;
+  const pressedOnBackdrop = useRef(false);
+  const onPointerDown = (event: PointerEvent<HTMLDialogElement>) => {
+    pressedOnBackdrop.current = event.target === event.currentTarget;
+  };
+  const onPointerUp = (event: PointerEvent<HTMLDialogElement>) => {
+    if (event.target !== event.currentTarget) pressedOnBackdrop.current = false;
+  };
+  const onBackdropClick = (event: MouseEvent<HTMLDialogElement>) => {
+    if (pressedOnBackdrop.current && event.target === event.currentTarget) onClose();
+    pressedOnBackdrop.current = false;
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4">
-      <button aria-label="Закрыть" className="absolute inset-0 bg-primary/40" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={cn(
-          'relative flex max-h-[92vh] w-full flex-col rounded-t-xl bg-surface shadow-xl sm:rounded-xl',
-          wide ? 'sm:max-w-3xl' : 'sm:max-w-lg',
-        )}
-      >
+    // Нативный <dialog> сам ловит фокус и Esc; onClick/pointer ниже — только клик по фону, клавиатурный эквивалент — Esc.
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onClick={onBackdropClick}
+      className={cn(
+        'm-auto w-[min(100%-2rem,32rem)] overflow-hidden rounded-xl bg-surface p-0 text-foreground shadow-xl',
+        'backdrop:bg-primary/40',
+        wide && 'sm:w-[min(100%-2rem,48rem)]',
+      )}
+    >
+      <div className="flex max-h-[92vh] flex-col">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h2 className="text-base font-semibold">{title}</h2>
+          <h2 id={titleId} className="text-base font-semibold">
+            {title}
+          </h2>
           <button
             type="button"
             aria-label="Закрыть"
@@ -58,10 +71,8 @@ export function Modal({
           </button>
         </div>
         <div className="overflow-y-auto px-4 py-4">{children}</div>
-        {footer ? (
-          <div className="flex justify-end gap-2 border-t border-border px-4 py-3">{footer}</div>
-        ) : null}
+        {footer ? <div className="flex justify-end gap-2 border-t border-border px-4 py-3">{footer}</div> : null}
       </div>
-    </div>
+    </dialog>
   );
 }

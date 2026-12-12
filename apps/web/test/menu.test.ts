@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adminNav, hasAdminAccess, visibleModules } from '../src/lib/menu.js';
+import { adminNav, isActivePath, moduleNav, visibleModules } from '../src/lib/menu.js';
 import type { ModuleAccess } from '../src/lib/types.js';
 
 const admin = (level: ModuleAccess['level']): ModuleAccess => ({
@@ -14,6 +14,21 @@ describe('меню по правам', () => {
     expect(visibleModules([admin('view')])).toHaveLength(1);
   });
 
+  it('moduleNav ведёт на первую страницу модуля из реестра shared', () => {
+    expect(moduleNav([admin('none')])).toEqual([]);
+    expect(moduleNav([admin('view')])).toEqual([
+      { href: '/admin/users', label: 'Администрирование' },
+    ]);
+  });
+
+  it('isActivePath: модуль горит на любой своей странице, «Главная» — только на /', () => {
+    expect(isActivePath('/admin/users', '/admin/users')).toBe(true);
+    expect(isActivePath('/admin/roles', '/admin/users')).toBe(true);
+    expect(isActivePath('/', '/admin/users')).toBe(false);
+    expect(isActivePath('/', '/')).toBe(true);
+    expect(isActivePath('/admin/users', '/')).toBe(false);
+  });
+
   it('журнал доступен только admin: full', () => {
     expect(adminNav([admin('none')])).toEqual([]);
     expect(adminNav([admin('view')]).map((item) => item.href)).toEqual([
@@ -23,13 +38,5 @@ describe('меню по правам', () => {
     ]);
     expect(adminNav([admin('edit')])).toHaveLength(3);
     expect(adminNav([admin('full')]).map((item) => item.href)).toContain('/admin/audit');
-  });
-
-  it('hasAdminAccess учитывает уровень admin', () => {
-    expect(hasAdminAccess([admin('none')])).toBe(false);
-    expect(hasAdminAccess([admin('view')])).toBe(true);
-    expect(hasAdminAccess([admin('edit')])).toBe(true);
-    expect(hasAdminAccess([admin('full')])).toBe(true);
-    expect(hasAdminAccess([])).toBe(false);
   });
 });

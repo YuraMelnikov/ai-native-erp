@@ -4,12 +4,12 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { loginSchema } from '@erp/shared';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import type { z } from 'zod';
-import { Button, Checkbox, FieldError, Input, Label, Spinner } from '@/components/ui';
+import { Alert, Button, Checkbox, FieldError, Input, Label, Spinner } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import { splitApiIssues } from '@/lib/form-errors';
 import type { MeResponse } from '@/lib/types';
 import { useMe } from '@/lib/use-me';
 
@@ -19,6 +19,7 @@ export default function LoginPage() {
   const me = useMe();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const [general, setGeneral] = useState<string[]>([]);
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { login: '', password: '', remember: false },
@@ -32,15 +33,12 @@ export default function LoginPage() {
     },
     onError: (error: unknown) => {
       if (error instanceof ApiError) {
-        for (const issue of error.issues) {
-          if (issue.path === 'login' || issue.path === 'password') {
-            form.setError(issue.path, { message: issue.message });
-          }
-        }
-        toast.error(error.message);
+        const split = splitApiIssues(error, ['login', 'password'] as const);
+        split.fields.forEach((field) => form.setError(field.field, { message: field.message }));
+        setGeneral(split.general);
         return;
       }
-      toast.error('Не удалось войти. Повторите попытку.');
+      setGeneral(['Не удалось войти. Повторите попытку.']);
     },
   });
 
@@ -62,6 +60,8 @@ export default function LoginPage() {
       <div className="w-full max-w-sm rounded-xl border border-border bg-surface p-6 shadow-sm">
         <h1 className="text-xl font-semibold">Вход в ERP</h1>
         <p className="mt-1 text-sm text-muted-foreground">Логин и пароль выдаёт администратор.</p>
+
+        <Alert messages={general} className="mt-4" />
 
         <form
           className="mt-5 space-y-4"

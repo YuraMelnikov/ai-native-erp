@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACCESS_LEVELS,
+  ACCESS_LEVEL_TITLES,
   accessLevelSchema,
   compareLevels,
   maxLevel,
@@ -36,5 +37,9 @@ describe('уровни доступа', () => {
         expect(Math.sign(compareLevels(a as AccessLevel, b as AccessLevel))).toBe(Math.sign(expected));
       }
     }
+  });
+
+  it('у каждого уровня есть подпись', () => {
+    for (const level of ACCESS_LEVELS) expect(ACCESS_LEVEL_TITLES[level]).toBeTruthy();
   });
 });

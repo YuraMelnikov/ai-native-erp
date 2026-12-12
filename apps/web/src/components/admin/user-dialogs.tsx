@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { Modal } from '@/components/modal';
 import { Badge, Button, Spinner } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
-import { formatDateTime } from '@/lib/format';
+import { deviceLabel, formatDateTime } from '@/lib/format';
 import type { UserView } from '@/lib/types';
 
 export function TemporaryPasswordModal({ password, onClose }: { password: string; onClose: () => void }) {
@@ -25,7 +25,9 @@ export function TemporaryPasswordModal({ password, onClose }: { password: string
         Пароль показывается один раз. Передайте его пользователю: при первом входе он обязан сменить пароль.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <code className="rounded-md bg-accent px-3 py-2 font-mono text-sm">{password}</code>
+        <code data-testid="temp-password" className="rounded-md bg-accent px-3 py-2 font-mono text-sm">
+          {password}
+        </code>
         <Button variant="secondary" onClick={() => void copy()}>
           Скопировать
         </Button>
@@ -79,16 +81,20 @@ export function UserSessionsModal({ user, onClose }: { user: UserView; onClose: 
       }
     >
       {sessions.isLoading ? <Spinner /> : null}
-      {sessions.error ? <p className="text-sm text-danger">Не удалось загрузить сессии</p> : null}
+      {sessions.error ? (
+        <p className="text-sm text-danger">
+          {sessions.error instanceof ApiError ? sessions.error.message : 'Не удалось загрузить сессии'}
+        </p>
+      ) : null}
       {sessions.data && sessions.data.sessions.length === 0 ? (
         <p className="text-sm text-muted-foreground">Активных сессий нет.</p>
       ) : null}
       {sessions.data && sessions.data.sessions.length > 0 ? (
-        <ul className="divide-y divide-accent">
+        <ul data-testid="sessions-list" className="divide-y divide-accent">
           {sessions.data.sessions.map((session) => (
             <li key={session.id} className="py-2 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{session.userAgent ?? 'Неизвестное устройство'}</span>
+                <span className="font-medium">{deviceLabel(session.userAgent)}</span>
                 {session.remember ? <Badge tone="green">запомнено</Badge> : null}
               </div>
               <p className="text-xs text-muted-foreground">

@@ -9,14 +9,21 @@ export type ModuleKey = (typeof MODULE_KEYS)[number];
 export interface ModuleDefinition {
   readonly key: ModuleKey;
   readonly title: string;
+  /** Первая страница модуля — на неё ведёт пункт меню и карточка на главной. */
+  readonly href: string;
 }
 
 export const MODULES = [
-  { key: 'admin', title: 'Администрирование' },
+  { key: 'admin', title: 'Администрирование', href: '/admin/users' },
 ] as const satisfies readonly ModuleDefinition[];
 
 export const moduleKeySchema = z.enum(MODULE_KEYS);
 
 export function isModuleKey(value: string): value is ModuleKey {
   return moduleKeySchema.safeParse(value).success;
+}
+
+/** Название модуля для сообщений и UI; ключ вне реестра показывается как есть. */
+export function moduleTitle(key: string): string {
+  return MODULES.find((module) => module.key === key)?.title ?? key;
 }

@@ -2,15 +2,19 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { userCreateSchema, userUpdateSchema } from '@erp/shared';
-import { useState } from 'react';
+import { userActions, userCreateSchema, userUpdateSchema, type AccessLevels } from '@erp/shared';
+import { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Modal } from '@/components/modal';
-import { Badge, Button, Checkbox, FieldError, Input, Label } from '@/components/ui';
-import { api, ApiError, type UserCreatePayload, type UserUpdatePayload } from '@/lib/api';
+import { Alert, Badge, Button, Checkbox, Input, Label } from '@/components/ui';
+import { api, type UserCreatePayload, type UserUpdatePayload } from '@/lib/api';
+import { levelsOf } from '@/lib/access';
+import { blockHints, hintId, permitState } from '@/lib/field-access';
+import { allMessages, useServerErrors } from '@/lib/form-errors';
 import type { DepartmentView, RoleView, UserView } from '@/lib/types';
+import { useMe } from '@/lib/use-me';
 
 const textSchema = z.object({
   login: z.string().trim().toLowerCase().min(3, 'Не короче 3 символов').max(50),
@@ -19,6 +23,7 @@ const textSchema = z.object({
 });
 
 type TextValues = z.infer<typeof textSchema>;
+const SERVER_FIELDS = ['login', 'fullName', 'externalId'] as const;
 
 function arraysEqual(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((value) => b.includes(value));
@@ -43,6 +48,30 @@ function flattenDepartments(
   return result;
 }
 
+/** Причины блокировки под полем; id строки — `${prefix}-${индекс}`, на него ссылаются поля через aria-describedby. */
+function Hints({ prefix, items }: { prefix: string; items: string[] }) {
+  return (
+    <>
+      {items.map((hint, index) => (
+        <p key={hint} id={`${prefix}-${index}`} className="mt-1 text-xs text-muted-foreground">
+          {hint}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function FieldMessages({ messages }: { messages: string[] }) {
+  if (messages.length === 0) return null;
+  return (
+    <ul role="alert" className="mt-1 space-y-0.5 text-sm text-danger">
+      {messages.map((message) => (
+        <li key={message}>{message}</li>
+      ))}
+    </ul>
+  );
+}
+
 export function UserFormModal({
   user,
   roles,
@@ -57,24 +86,33 @@ export function UserFormModal({
   onSaved: (temporaryPassword?: string) => void;
 }) {
   const queryClient = useQueryClient();
+  const me = useMe();
   const [roleIds, setRoleIds] = useState<string[]>(user?.roleIds ?? []);
   const [departmentIds, setDepartmentIds] = useState<string[]>(user?.departmentIds ?? []);
   const [allDepartments, setAllDepartments] = useState(user?.allDepartments ?? false);
-  const [serverError, setServerError] = useState<string | null>(null);
 
   const form = useForm<TextValues>({
     resolver: zodResolver(textSchema),
+    criteriaMode: 'all',
     defaultValues: {
       login: user?.login ?? '',
       fullName: user?.fullName ?? '',
       externalId: user?.externalId ?? '',
     },
   });
+  const server = useServerErrors(form, SERVER_FIELDS);
 
-  const canEditProfile = user ? user.actions.editProfile.allowed : true;
-  const canEditRoles = user ? user.actions.editRoles.allowed : true;
-  const canEditDepartments = user ? user.actions.editDepartments.allowed : true;
-  const canSetAllDepartments = user ? user.actions.setAllDepartments.allowed : true;
+  // Создание: прав на запись у нового пользователя нет — считаем их по своим уровням теми же правилами.
+  const levels: AccessLevels = levelsOf(me.data?.modules ?? []);
+  const actions = user ? user.actions : userActions({ id: me.data?.user.id ?? '', levels }, null);
+  const profileState = permitState(actions.editProfile);
+  const rolesState = permitState(actions.editRoles);
+  const departmentsState = permitState(actions.editDepartments);
+  const allState = permitState(actions.setAllDepartments);
+  const ids = useId();
+  const profileHints = blockHints([profileState]);
+  const rolesHints = blockHints([rolesState]);
+  const deptHints = blockHints([departmentsState, allState]);
 
   const mutation = useMutation({
     mutationFn: (payload: UserCreatePayload | UserUpdatePayload) =>
@@ -87,11 +125,7 @@ export function UserFormModal({
       const created = data as { temporaryPassword?: string };
       onSaved(typeof created.temporaryPassword === 'string' ? created.temporaryPassword : undefined);
     },
-    onError: (error: unknown) => {
-      const message = error instanceof ApiError ? error.message : 'Не удалось сохранить пользователя';
-      setServerError(message);
-      toast.error(message);
-    },
+    onError: server.onError,
   });
 
   const departmentOptions = flattenDepartments(
@@ -131,20 +165,20 @@ export function UserFormModal({
         }
         return;
       }
-      setServerError(null);
+      server.clear();
       mutation.mutate(parsed.data);
       return;
     }
 
     const patch: UserUpdatePayload = {};
-    if (canEditProfile) {
+    if (profileState.disabled === false) {
       if (values.fullName !== user.fullName) patch.fullName = values.fullName;
       if (normalizedExternalId !== user.externalId) patch.externalId = normalizedExternalId;
     }
-    if (canEditRoles && !arraysEqual(roleIds, user.roleIds)) patch.roleIds = roleIds;
-    if (canEditDepartments && !arraysEqual(departmentIds, user.departmentIds))
+    if (!rolesState.disabled && !arraysEqual(roleIds, user.roleIds)) patch.roleIds = roleIds;
+    if (!departmentsState.disabled && !arraysEqual(departmentIds, user.departmentIds))
       patch.departmentIds = departmentIds;
-    if (canSetAllDepartments && allDepartments !== user.allDepartments) patch.allDepartments = allDepartments;
+    if (!allState.disabled && allDepartments !== user.allDepartments) patch.allDepartments = allDepartments;
 
     if (Object.keys(patch).length === 0) {
       toast.info('Нет изменений');
@@ -154,18 +188,23 @@ export function UserFormModal({
 
     const parsed = userUpdateSchema.safeParse(patch);
     if (!parsed.success) {
-      setServerError(parsed.error.issues[0]?.message ?? 'Проверьте поля');
+      server.setGeneral([parsed.error.issues[0]?.message ?? 'Проверьте поля']);
       return;
     }
-    setServerError(null);
+    server.clear();
     mutation.mutate(parsed.data);
   }
+
+  const { errors } = form.formState;
 
   return (
     <Modal
       open
       title={user ? `Пользователь «${user.login}»` : 'Новый пользователь'}
-      onClose={onClose}
+      onClose={() => {
+        server.clear();
+        onClose();
+      }}
       wide
       footer={
         <>
@@ -179,6 +218,8 @@ export function UserFormModal({
       }
     >
       <div className="space-y-4">
+        <Alert messages={server.general} />
+
         {user ? (
           <p className="text-sm text-muted-foreground">
             Логин: <span className="font-mono">{user.login}</span>
@@ -187,26 +228,38 @@ export function UserFormModal({
           <div>
             <Label htmlFor="user-login">Логин</Label>
             <Input id="user-login" autoFocus autoComplete="off" {...form.register('login')} />
-            <FieldError message={form.formState.errors.login?.message} />
+            <FieldMessages messages={allMessages(errors.login)} />
           </div>
         )}
 
         <div>
           <Label htmlFor="user-full-name">ФИО</Label>
-          <Input id="user-full-name" disabled={!canEditProfile} {...form.register('fullName')} />
-          <FieldError message={form.formState.errors.fullName?.message} />
-          {!canEditProfile ? (
-            <p className="mt-1 text-xs text-muted-foreground">{user?.actions.editProfile.reason}</p>
-          ) : null}
+          <Input
+            id="user-full-name"
+            disabled={profileState.disabled}
+            aria-describedby={hintId(`${ids}-profile`, profileHints, profileState)}
+            {...form.register('fullName')}
+          />
+          <FieldMessages messages={allMessages(errors.fullName)} />
+          <Hints prefix={`${ids}-profile`} items={profileHints} />
         </div>
 
         <div>
           <Label htmlFor="user-external-id">Внешний идентификатор</Label>
-          <Input id="user-external-id" disabled={!canEditProfile} {...form.register('externalId')} />
-          <FieldError message={form.formState.errors.externalId?.message} />
+          <Input
+            id="user-external-id"
+            disabled={profileState.disabled}
+            aria-describedby={hintId(`${ids}-profile`, profileHints, profileState)}
+            {...form.register('externalId')}
+          />
+          <FieldMessages messages={allMessages(errors.externalId)} />
         </div>
 
-        <fieldset disabled={!canEditRoles} className="rounded-md border border-border p-3">
+        <fieldset
+          disabled={rolesState.disabled}
+          aria-describedby={hintId(`${ids}-roles`, rolesHints, rolesState)}
+          className="rounded-md border border-border p-3"
+        >
           <legend className="px-1 text-sm font-medium text-foreground-soft">Роли</legend>
           {roles.length === 0 ? <p className="text-sm text-muted-foreground">Ролей нет.</p> : null}
           <div className="grid gap-1 sm:grid-cols-2">
@@ -225,24 +278,24 @@ export function UserFormModal({
               </label>
             ))}
           </div>
-          {!canEditRoles ? (
-            <p className="mt-1 text-xs text-muted-foreground">{user?.actions.editRoles.reason}</p>
-          ) : null}
+          <Hints prefix={`${ids}-roles`} items={rolesHints} />
         </fieldset>
 
-        <fieldset disabled={!canEditDepartments} className="rounded-md border border-border p-3">
+        <fieldset
+          disabled={departmentsState.disabled}
+          aria-describedby={hintId(`${ids}-depts`, deptHints, departmentsState)}
+          className="rounded-md border border-border p-3"
+        >
           <legend className="px-1 text-sm font-medium text-foreground-soft">Подразделения</legend>
           <label className="mb-2 flex items-center gap-2 text-sm font-normal">
             <Checkbox
               checked={allDepartments}
-              disabled={!canSetAllDepartments}
+              disabled={allState.disabled}
+              aria-describedby={hintId(`${ids}-depts`, deptHints, allState)}
               onChange={(event) => setAllDepartments(event.target.checked)}
             />
             Все подразделения
           </label>
-          {!canSetAllDepartments ? (
-            <p className="mb-1 text-xs text-muted-foreground">{user?.actions.setAllDepartments.reason}</p>
-          ) : null}
           <div className="space-y-1">
             {departmentOptions.map((department) => (
               <label
@@ -266,12 +319,8 @@ export function UserFormModal({
               </label>
             ))}
           </div>
-          {!canEditDepartments ? (
-            <p className="mt-1 text-xs text-muted-foreground">{user?.actions.editDepartments.reason}</p>
-          ) : null}
+          <Hints prefix={`${ids}-depts`} items={deptHints} />
         </fieldset>
-
-        {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
       </div>
     </Modal>
   );

@@ -8,8 +8,9 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { Modal } from '@/components/modal';
-import { Banner, Button, FieldError, Input, Label, Select } from '@/components/ui';
+import { Alert, Banner, Button, Input, Label, Select } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
+import { allMessages, useServerErrors } from '@/lib/form-errors';
 import type { DepartmentView } from '@/lib/types';
 
 const formSchema = z.object({
@@ -21,6 +22,17 @@ type FormValues = z.infer<typeof formSchema>;
 
 function errorText(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Не удалось сохранить. Повторите попытку.';
+}
+
+function FieldMessages({ messages }: { messages: string[] }) {
+  if (messages.length === 0) return null;
+  return (
+    <ul role="alert" className="mt-1 space-y-0.5 text-sm text-danger">
+      {messages.map((message) => (
+        <li key={message}>{message}</li>
+      ))}
+    </ul>
+  );
 }
 
 export function CreateDepartmentModal({
@@ -35,11 +47,12 @@ export function CreateDepartmentModal({
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
+    criteriaMode: 'all',
     defaultValues: { name: '', externalId: '' },
   });
+  const server = useServerErrors(form, ['name', 'externalId']);
 
   const create = useMutation({
     mutationFn: api.departments.create,
@@ -48,17 +61,19 @@ export function CreateDepartmentModal({
       toast.success('Подразделение создано');
       onSaved();
     },
-    onError: (error: unknown) => {
-      setServerError(errorText(error));
-      toast.error(errorText(error));
-    },
+    onError: server.onError,
   });
+
+  const { errors } = form.formState;
 
   return (
     <Modal
       open
       title="Новое подразделение"
-      onClose={onClose}
+      onClose={() => {
+        server.clear();
+        onClose();
+      }}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -78,7 +93,7 @@ export function CreateDepartmentModal({
                 }
                 return;
               }
-              setServerError(null);
+              server.clear();
               create.mutate(parsed.data);
             })}
           >
@@ -95,17 +110,18 @@ export function CreateDepartmentModal({
         ) : (
           <Banner tone="info">Корневое подразделение</Banner>
         )}
+        <Alert messages={server.general} />
         <div>
           <Label htmlFor="department-name">Название</Label>
           <Input id="department-name" autoFocus {...form.register('name')} />
-          <FieldError message={form.formState.errors.name?.message} />
+          <FieldMessages messages={allMessages(errors.name)} />
         </div>
         <div>
           <Label htmlFor="department-external-id">Внешний идентификатор (необязательно)</Label>
           <Input id="department-external-id" {...form.register('externalId')} />
+          <FieldMessages messages={allMessages(errors.externalId)} />
           <p className="mt-1 text-xs text-muted-foreground">Для будущей синхронизации с 1С.</p>
         </div>
-        {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
       </div>
     </Modal>
   );
@@ -121,11 +137,12 @@ export function EditDepartmentModal({
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [serverError, setServerError] = useState<string | null>(null);
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
+    criteriaMode: 'all',
     defaultValues: { name: department.name, externalId: department.externalId ?? '' },
   });
+  const server = useServerErrors(form, ['name', 'externalId']);
 
   const update = useMutation({
     mutationFn: (values: FormValues) => {
@@ -141,39 +158,48 @@ export function EditDepartmentModal({
       toast.success('Подразделение изменено');
       onSaved();
     },
-    onError: (error: unknown) => {
-      setServerError(errorText(error));
-      toast.error(errorText(error));
-    },
+    onError: server.onError,
   });
+
+  const { errors } = form.formState;
 
   return (
     <Modal
       open
       title="Изменить подразделение"
-      onClose={onClose}
+      onClose={() => {
+        server.clear();
+        onClose();
+      }}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Отмена
           </Button>
-          <Button loading={update.isPending} onClick={form.handleSubmit((values) => update.mutate(values))}>
+          <Button
+            loading={update.isPending}
+            onClick={form.handleSubmit((values) => {
+              server.clear();
+              update.mutate(values);
+            })}
+          >
             Сохранить
           </Button>
         </>
       }
     >
       <div className="space-y-4">
+        <Alert messages={server.general} />
         <div>
           <Label htmlFor="edit-department-name">Название</Label>
           <Input id="edit-department-name" autoFocus {...form.register('name')} />
-          <FieldError message={form.formState.errors.name?.message} />
+          <FieldMessages messages={allMessages(errors.name)} />
         </div>
         <div>
           <Label htmlFor="edit-department-external-id">Внешний идентификатор</Label>
           <Input id="edit-department-external-id" {...form.register('externalId')} />
+          <FieldMessages messages={allMessages(errors.externalId)} />
         </div>
-        {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
       </div>
     </Modal>
   );
@@ -192,7 +218,7 @@ export function MoveDepartmentModal({
 }) {
   const queryClient = useQueryClient();
   const [parentId, setParentId] = useState(department.parentId ?? '');
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [general, setGeneral] = useState<string[]>([]);
 
   const move = useMutation({
     mutationFn: () => api.departments.update(department.id, { parentId: parentId || null }),
@@ -201,10 +227,7 @@ export function MoveDepartmentModal({
       toast.success('Подразделение перенесено');
       onSaved();
     },
-    onError: (error: unknown) => {
-      setServerError(errorText(error));
-      toast.error(errorText(error));
-    },
+    onError: (error: unknown) => setGeneral([errorText(error)]),
   });
 
   const options = departments.filter((item) => !wouldCreateCycle(departments, department.id, item.id));
@@ -213,7 +236,10 @@ export function MoveDepartmentModal({
     <Modal
       open
       title={`Перенести «${department.name}»`}
-      onClose={onClose}
+      onClose={() => {
+        setGeneral([]);
+        onClose();
+      }}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -226,6 +252,7 @@ export function MoveDepartmentModal({
       }
     >
       <div className="space-y-2">
+        <Alert messages={general} />
         <Label htmlFor="move-parent">Новый родитель</Label>
         <Select id="move-parent" value={parentId} onChange={(event) => setParentId(event.target.value)}>
           <option value="">— Корневое подразделение —</option>
@@ -239,7 +266,6 @@ export function MoveDepartmentModal({
         <p className="text-xs text-muted-foreground">
           Себя и своих потомков в списке нет: перенос создал бы цикл.
         </p>
-        {serverError ? <p className="text-sm text-danger">{serverError}</p> : null}
       </div>
     </Modal>
   );
@@ -257,7 +283,7 @@ export function ArchiveDepartmentModal({
   onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [serverError, setServerError] = useState<string | null>(null);
+  const [general, setGeneral] = useState<string[]>([]);
   const mutation = useMutation({
     mutationFn: () => api.departments.update(department.id, { archived: archive }),
     onSuccess: () => {
@@ -265,17 +291,17 @@ export function ArchiveDepartmentModal({
       toast.success(archive ? 'Подразделение в архиве' : 'Подразделение восстановлено');
       onSaved();
     },
-    onError: (error: unknown) => {
-      setServerError(errorText(error));
-      toast.error(errorText(error));
-    },
+    onError: (error: unknown) => setGeneral([errorText(error)]),
   });
 
   return (
     <Modal
       open
       title={archive ? 'Архивировать подразделение?' : 'Восстановить подразделение?'}
-      onClose={onClose}
+      onClose={() => {
+        setGeneral([]);
+        onClose();
+      }}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
@@ -296,7 +322,7 @@ export function ArchiveDepartmentModal({
           ? `«${department.name}» будет скрыто из выбора. Архивировать можно только подразделение без пользователей и активных потомков.`
           : `«${department.name}» снова станет доступно для назначения.`}
       </p>
-      {serverError ? <p className="mt-2 text-sm text-danger">{serverError}</p> : null}
+      <Alert messages={general} className="mt-2" />
     </Modal>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { buildTree, type DepartmentTreeNode } from '@erp/shared';
+import { buildTree, hasAccess, type DepartmentTreeNode } from '@erp/shared';
 import { useState } from 'react';
 import {
   ArchiveDepartmentModal,
@@ -10,6 +10,7 @@ import {
   MoveDepartmentModal,
 } from '@/components/admin/department-forms';
 import { Badge, Banner, Button, Card, EmptyState, PageHeader, Spinner } from '@/components/ui';
+import { levelsOf } from '@/lib/access';
 import { api } from '@/lib/api';
 import type { DepartmentView } from '@/lib/types';
 import { useMe } from '@/lib/use-me';
@@ -46,6 +47,7 @@ function DepartmentNode({
       <div
         className="flex flex-wrap items-center gap-2 border-b border-accent px-3 py-2 hover:bg-muted"
         style={{ paddingLeft: `${12 + depth * 20}px` }}
+        data-testid={`dept-${node.name}`}
       >
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{node.name}</span>
         {node.externalId ? <span className="text-xs text-faint">{node.externalId}</span> : null}
@@ -113,8 +115,8 @@ export default function DepartmentsPage() {
   const [moveTarget, setMoveTarget] = useState<DepartmentView | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ArchiveTarget | null>(null);
 
-  const adminLevel = me.data?.modules.find((module) => module.key === 'admin')?.level ?? 'none';
-  const canEdit = adminLevel === 'edit' || adminLevel === 'full';
+  const levels = levelsOf(me.data?.modules ?? []);
+  const canEdit = hasAccess(levels, 'admin', 'edit');
   const items = departments.data?.departments ?? [];
   const tree = buildTree(items);
 

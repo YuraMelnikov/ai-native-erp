@@ -35,13 +35,16 @@ test('сквозной сценарий администрирования', asy
   await login(admin, state.adminLogin, state.adminTempPassword);
   await expect(admin).toHaveURL(/\/change-password/);
   await changePassword(admin, state.adminTempPassword, ADMIN_PASSWORD);
+  // После смены пароля — главная с карточками модулей, а не сразу админка.
+  await expect(admin).toHaveURL(/\/$/);
+  await expect(admin.getByRole('heading', { name: /Здравствуйте/ })).toBeVisible();
+
+  // Гамбургер содержит только модули; подпункты — вкладками внутри раздела.
+  await admin.getByRole('button', { name: 'Меню' }).click();
+  await admin.getByRole('dialog', { name: 'Меню' }).getByRole('link', { name: 'Администрирование' }).click();
   await expect(admin).toHaveURL(/\/admin\/users/);
   await expect(admin.getByRole('heading', { name: 'Пользователи' })).toBeVisible();
-
-  await admin.getByRole('button', { name: 'Меню' }).click();
-  await admin.getByRole('link', { name: 'Администрирование' }).click();
-  await expect(admin.getByRole('heading', { name: 'Администрирование' })).toBeVisible();
-  await expect(admin.getByRole('link', { name: 'Пользователи' })).toBeVisible();
+  await expect(admin.getByRole('navigation', { name: 'Администрирование' })).toBeVisible();
   await expect(admin.getByRole('link', { name: 'Роли' })).toBeVisible();
   await expect(admin.getByRole('link', { name: 'Подразделения' })).toBeVisible();
   await expect(admin.getByRole('link', { name: 'Журнал' })).toBeVisible();
@@ -83,7 +86,7 @@ test('сквозной сценарий администрирования', asy
   await admin.setViewportSize({ width: 1440, height: 900 });
 
   await admin.getByRole('button', { name: /E2E Администратор/ }).click();
-  await admin.getByRole('menuitem', { name: 'Выйти' }).click();
+  await admin.getByRole('button', { name: 'Выйти' }).click();
   await expect(admin).toHaveURL(/\/login/);
 
   const userContext = await browser.newContext({ viewport: { width: 820, height: 1180 } });
@@ -95,13 +98,14 @@ test('сквозной сценарий администрирования', asy
 
   await user.goto('/admin/users');
   await expect(user.getByRole('link', { name: 'Пользователи' })).toHaveCount(0);
-  await expect(user.locator('aside').getByText('Нет доступных модулей')).toBeVisible();
-  await expect(user.getByText('Недостаточно прав')).toBeVisible();
+  await expect(user.getByText(/Нет доступа к модулю «Администрирование»/)).toBeVisible();
   const forbidden = await user.request.get('/api/admin/users');
   expect(forbidden.status()).toBe(403);
   await user.screenshot({ path: 'test-results/screenshots/no-access-tablet.png', fullPage: true });
 
   await login(admin, state.adminLogin, ADMIN_PASSWORD);
+  await expect(admin).toHaveURL(/\/$/);
+  await admin.getByRole('link', { name: 'Администрирование' }).click();
   await expect(admin).toHaveURL(/\/admin\/users/);
   await admin.goto('/admin/users');
   const workerRow = admin.getByRole('row', { name: /worker/ });

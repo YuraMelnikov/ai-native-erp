@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { auditQuerySchema } from '../../src/schemas/audit.js';
+import {
+  AUDIT_ACTIONS,
+  AUDIT_ACTION_TITLES,
+  AUDIT_ENTITIES,
+  AUDIT_ENTITY_TITLES,
+  auditQuerySchema,
+} from '../../src/schemas/audit.js';
+
+describe('подписи журнала', () => {
+  it('у всех сущностей и действий есть подпись', () => {
+    for (const entity of AUDIT_ENTITIES) expect(AUDIT_ENTITY_TITLES[entity]).toBeTruthy();
+    for (const action of AUDIT_ACTIONS) expect(AUDIT_ACTION_TITLES[action]).toBeTruthy();
+  });
+});
 
 describe('auditQuerySchema', () => {
   it('приводит строки к датам и числам', () => {

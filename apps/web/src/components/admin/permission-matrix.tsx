@@ -1,46 +1,40 @@
 'use client';
 
-import { ACCESS_LEVELS, compareLevels, type AccessLevel } from '@erp/shared';
+import {
+  ACCESS_LEVELS,
+  ACCESS_LEVEL_TITLES,
+  isPermissionAssignable,
+  type AccessLevel,
+  type AccessLevels,
+} from '@erp/shared';
 import type { ModuleDefinition, RolePermissionView } from '@/lib/types';
-
-const LEVEL_LABELS: Record<AccessLevel, string> = {
-  none: 'нет',
-  view: 'просмотр',
-  edit: 'изменение',
-  full: 'полный',
-};
-
-/** Не-full админ не может выдать роль своего уровня или выше (ТЗ §8). */
-function allowedLevels(actorLevel: AccessLevel): AccessLevel[] {
-  if (actorLevel === 'full') return [...ACCESS_LEVELS];
-  if (actorLevel === 'edit') return ACCESS_LEVELS.filter((level) => compareLevels(level, 'edit') < 0);
-  return ['none'];
-}
 
 export function PermissionMatrix({
   modules,
   permissions,
   unknown,
-  actorLevel,
+  levels,
   onChange,
 }: {
   modules: ModuleDefinition[];
   permissions: Record<string, AccessLevel>;
   unknown: RolePermissionView[];
-  actorLevel: AccessLevel;
+  levels: AccessLevels;
   onChange: (moduleKey: string, level: AccessLevel) => void;
 }) {
-  const allowed = allowedLevels(actorLevel);
+  // Тот же предикат, что проверяет сервер: не-full не выдаёт уровни выше своих и admin: edit/full.
+  const locked = (moduleKey: string, level: AccessLevel) => !isPermissionAssignable(levels, moduleKey, level);
+  const hasLocked = modules.some((module) => ACCESS_LEVELS.some((level) => locked(module.key, level)));
 
   return (
     <div className="overflow-x-auto rounded-md border border-border">
       <table className="w-full min-w-[520px] text-sm">
-        <thead className="bg-muted text-left text-xs uppercase text-muted-foreground">
+        <thead className="bg-muted text-left">
           <tr>
             <th className="px-3 py-2 font-medium">Модуль</th>
             {ACCESS_LEVELS.map((level) => (
               <th key={level} className="px-2 py-2 text-center font-medium">
-                {LEVEL_LABELS[level]}
+                {ACCESS_LEVEL_TITLES[level]}
               </th>
             ))}
           </tr>
@@ -58,8 +52,8 @@ export function PermissionMatrix({
                       name={`permission-${module.key}`}
                       value={level}
                       checked={current === level}
-                      disabled={!allowed.includes(level)}
-                      aria-label={`${module.title}: ${LEVEL_LABELS[level]}`}
+                      disabled={locked(module.key, level)}
+                      aria-label={`${module.title}: ${ACCESS_LEVEL_TITLES[level]}`}
                       onChange={() => onChange(module.key, level)}
                       className="h-4 w-4 accent-primary disabled:opacity-40"
                     />
@@ -77,16 +71,14 @@ export function PermissionMatrix({
                 </span>
               </td>
               <td colSpan={ACCESS_LEVELS.length} className="px-3 py-2 text-xs text-warning-text">
-                Уровень {LEVEL_LABELS[permission.level]} не учитывается в правах и исчезнет при сохранении
+                Уровень {ACCESS_LEVEL_TITLES[permission.level]} не учитывается в правах и исчезнет при сохранении
                 матрицы.
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      {allowed.length === 1 ? (
-        <p className="px-3 py-2 text-xs text-muted-foreground">Недостаточно прав для изменения матрицы.</p>
-      ) : null}
+      {hasLocked ? <p className="px-3 py-2 text-xs text-muted-foreground">Уровни выше ваших недоступны.</p> : null}
     </div>
   );
 }

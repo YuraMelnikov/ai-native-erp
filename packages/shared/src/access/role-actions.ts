@@ -47,16 +47,31 @@ export function checkRoleChange(
     if (compareLevels(adminLevel(currentPermissions), 'edit') >= 0) violations.add('role_too_high');
 
     for (const permission of change.permissions) {
-      if (!isModuleKey(permission.moduleKey)) {
+      if (!isPermissionAssignable(actorLevels, permission.moduleKey, permission.level)) {
         violations.add('escalation');
-        continue;
       }
-      if (compareLevels(permission.level, actorLevels[permission.moduleKey]) > 0) violations.add('escalation');
-      if (permission.moduleKey === 'admin' && compareLevels(permission.level, 'edit') >= 0) violations.add('escalation');
     }
   }
 
   return [...violations].map((code) => ({ code, message: ROLE_CHANGE_MESSAGES[code] }));
+}
+
+/**
+ * Может ли актор выдать роли право `level` по модулю `moduleKey`. Одно правило эскалации на сервер
+ * и на матрицу прав: full-админ не ограничен, остальные — не выше своего уровня по модулю и не
+ * `admin: edit/full` (иначе повышение привилегий). Модуль вне реестра — нельзя.
+ */
+export function isPermissionAssignable(
+  actorLevels: AccessLevels,
+  moduleKey: string,
+  level: AccessLevel,
+): boolean {
+  if (compareLevels(actorLevels.admin, 'full') >= 0) return true;
+  if (!isModuleKey(moduleKey)) return false;
+  if (compareLevels(actorLevels.admin, 'edit') < 0) return false;
+  if (compareLevels(level, actorLevels[moduleKey]) > 0) return false;
+  if (moduleKey === 'admin' && compareLevels(level, 'edit') >= 0) return false;
+  return true;
 }
 
 export function roleActions(actorLevels: AccessLevels, permissions: readonly RolePermission[]): RoleActions {
