@@ -17,6 +17,7 @@
     "db:generate": "prisma generate",
     "db:migrate:dev": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
+    "admin:bootstrap": "tsx --conditions=@erp/source scripts/admin-bootstrap.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
