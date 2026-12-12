@@ -5,6 +5,20 @@
 
 ---
 
+## 2026-12-12 — T13: 4xx без сырого `error.message`
+
+- `app.ts`: известные 4xx Fastify/парсера маппятся в стабильные `{code, message}` — `invalid_body`
+  (битый/пустой JSON), `payload_too_large`, `unsupported_media_type`, `unauthorized`/`forbidden`/
+  `not_found`/`method_not_allowed`; прочие 4xx — `bad_request` с текстом «Некорректный запрос».
+  Сырые тексты парсера и драйвера клиенту больше не уходят (F13).
+- Тест `test/client-errors.test.ts`: битый JSON, 415, 413, кастомный 400 с «внутренним» текстом,
+  404/500 единым форматом; ни один ответ не содержит внутренних деталей.
+- Файлы: `apps/api/src/app.ts`, `apps/api/test/client-errors.test.ts`, `WORKLOG.md`.
+- Проверено: `pnpm check` exit 0; `pnpm check:db` — 104 passed, skipped 0.
+- Не сделано: T14.
+
+---
+
 ## 2026-12-12 — T12: эскалация ролей в форме создания
 
 - В форме создания пользователя роли, которые сделают его не ниже актора, теперь заблокированы:

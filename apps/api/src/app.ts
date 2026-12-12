@@ -13,6 +13,43 @@ export interface BuildOptions {
   db: Db;
 }
 
+interface ClientErrorBody {
+  readonly status: number;
+  readonly code: string;
+  readonly message: string;
+}
+
+/**
+ * Известные 4xx Fastify/парсера — стабильные код и текст. Сырой `error.message` (позиция
+ * JSON-парсера, детали драйвера) клиенту не отдаём: это утечка внутренних подробностей (F13).
+ */
+function clientError(error: FastifyError): ClientErrorBody {
+  switch (error.code) {
+    case 'FST_ERR_CTP_INVALID_JSON_BODY':
+    case 'FST_ERR_CTP_EMPTY_JSON_BODY':
+      return { status: 400, code: 'invalid_body', message: 'Тело запроса не является корректным JSON' };
+    case 'FST_ERR_CTP_BODY_TOO_LARGE':
+      return { status: 413, code: 'payload_too_large', message: 'Тело запроса слишком большое' };
+    case 'FST_ERR_CTP_INVALID_MEDIA_TYPE':
+      return { status: 415, code: 'unsupported_media_type', message: 'Поддерживается только application/json' };
+    default:
+      break;
+  }
+
+  switch (error.statusCode) {
+    case 401:
+      return { status: 401, code: 'unauthorized', message: 'Требуется вход' };
+    case 403:
+      return { status: 403, code: 'forbidden', message: 'Недостаточно прав' };
+    case 404:
+      return { status: 404, code: 'not_found', message: 'Не найдено' };
+    case 405:
+      return { status: 405, code: 'method_not_allowed', message: 'Метод не поддерживается' };
+    default:
+      return { status: error.statusCode ?? 400, code: 'bad_request', message: 'Некорректный запрос' };
+  }
+}
+
 /** Собирает приложение без listen — тесты ходят в него через inject. */
 export function buildApp(config: AppConfig, options: BuildOptions): FastifyInstance {
   const app = Fastify({
@@ -43,7 +80,8 @@ export function buildApp(config: AppConfig, options: BuildOptions): FastifyInsta
       return sendError(reply, error.statusCode, error.code, error.message, error.issues);
     }
     if (error.statusCode !== undefined && error.statusCode < 500) {
-      return sendError(reply, error.statusCode, 'bad_request', error.message);
+      const client = clientError(error);
+      return sendError(reply, client.status, client.code, client.message);
     }
     request.log.error({ err: error }, 'unhandled error');
     return sendError(reply, 500, 'internal', 'Внутренняя ошибка сервера');
